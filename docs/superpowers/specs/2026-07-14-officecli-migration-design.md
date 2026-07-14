@@ -1,7 +1,7 @@
 # OfficeCLI 公文导出链破坏性改造设计
 
 日期：2026-07-14  
-状态：已获用户口头批准，待书面复核
+状态：已获用户批准，已完成设计自审
 
 ## 1. 背景与目标
 
@@ -52,9 +52,9 @@ OfficeCLI 是硬运行时依赖。用户需先安装 OfficeCLI；基本创建、
 
 运行入口必须在创建输出文件前执行：
 
-1. 定位 `officecli`：优先使用显式 `--officecli-bin`，其次使用 `OFFICECLI_BIN`，最后搜索 `PATH`。
+1. 定位 `officecli`：优先使用显式 `--officecli-bin`，其次使用 `OFFICECLI_BIN`，然后搜索 `PATH`；Windows 最后检查默认用户级安装路径 `%LOCALAPPDATA%\OfficeCLI\officecli.exe`，以兼容安装后尚未刷新 PATH 的当前进程。
 2. 执行 `officecli --version`。
-3. 校验项目声明的最低兼容版本。
+3. 校验版本不低于 `1.0.135`。该版本已确认支持本设计使用的 DOCX style、section、奇偶 footer、stdin batch、PAGE field、`validate`、`issues`、`outline` 和 contact sheet 能力。
 4. 未安装、版本过低或不可执行时立即失败，输出官方安装地址和当前检测结果。
 
 不得在运行时静默下载、自动安装或自动升级 OfficeCLI。README、Skill 元数据和安装说明必须声明 `officecli` 为必需命令。CI 使用显式固定版本或受控版本约束，避免最新版漂移导致不可重复结果。
@@ -66,6 +66,7 @@ OfficeCLI 是硬运行时依赖。用户需先安装 OfficeCLI；基本创建、
 ```text
 src/officecli_export/
 ├── __init__.py
+├── __main__.py     # python -m src.officecli_export 入口
 ├── cli.py          # stdin JSON、参数解析、退出码
 ├── models.py       # 公文结构模型与字段校验
 ├── profiles.py     # 文种、字体和版式 TOML 加载
@@ -89,17 +90,22 @@ src/officecli_export/
 公开调用形式：
 
 ```powershell
-$documentJson | python -m src.officecli_export.cli `
+$documentJson | python -m src.officecli_export `
   --doc-type 通知 `
   --output 成稿.docx
 ```
 
-标准输入中的 JSON 由 Skill 在运行时生成。CLI 读取后保存在内存中；OfficeCLI batch 如需文件输入，只能写入系统临时目录，并在成功或失败后清理。
+标准输入中的 JSON 由 Skill 在运行时生成。CLI 读取后保存在内存中；规划器生成的 batch JSON 通过 OfficeCLI 标准输入传递，不写入磁盘。运行时唯一包含业务内容的临时产物是目标目录中的临时 DOCX。
+
+所有外部进程必须使用 `subprocess` 参数数组和 `shell=False`，batch 内容通过 `input=` 传入。不得把用户正文、标题、路径或字段拼进 shell 命令字符串，避免引号、美元符号、换行和恶意内容造成命令注入或内容损坏。
+
+stdin、stdout、stderr 与 OfficeCLI batch 统一使用 UTF-8。Python 入口从 `sys.stdin.buffer` 读取并按 `utf-8-sig` 解码，以兼容带或不带 BOM 的输入；向 OfficeCLI 传递 UTF-8 字节，不依赖 Windows 控制台代码页。所有机器可解析 JSON 输出也固定为 UTF-8。
 
 ## 5. 公文模型
 
 公文模型至少包含：
 
+- `schema_version`：模型协议版本，首版固定为整数 `1`；未知版本直接拒绝。
 - `doc_type`：文种标识。
 - `font_profile`、`layout_profile`：通常由文种路由给出，可受用户明确要求覆盖。
 - `header`：份号、密级、保密期限、紧急程度、发文机关标志、发文字号、签发人。
@@ -121,12 +127,12 @@ $documentJson | python -m src.officecli_export.cli `
 
 通用文种从空白 DOCX 构建：
 
-1. `officecli create` 并进入 resident mode。
+1. 使用 `officecli create --locale zh-CN` 创建 DOCX，并进入 resident mode。默认不使用 `--minimal`，以保留跨 Word/WPS/OfficeCLI 更稳定的基础包结构，再由公文样式覆盖默认外观。
 2. 设置 A4、页边距、版心、文档网格、CJK 字距和字段刷新。
 3. 创建公文专用命名样式。
 4. 按模型添加版头、发文字号、红色分隔线、标题、主送机关、正文、附件、落款和版记。
 5. 创建真实 PAGE 字段及奇偶页页脚。
-6. 保存并关闭 resident，进入 QA。
+6. 保存并关闭 resident，确认文件锁释放后进入 QA。
 
 OfficeCLI 使用优先级固定为：语义 DOM → dotted 属性 → `raw-set`。只有已查询当前安装版本的 `officecli help`，确认语义层无法表达目标后，才允许使用 `raw-set`。
 
@@ -171,11 +177,11 @@ OfficeCLI 通用 Word Skill 中面向商务报告的 11–12 pt 默认值不适�
 
 标题均衡断行、印章区容纳、版记贴底、附件换页和横排表格不能只依赖字符高度估算。规划器先按规则设置结构和分页提示，再使用 OfficeCLI 结果进行验证。
 
-Windows 环境优先通过 OfficeCLI 调用真实 Word 生成整份 contact sheet；发现问题后定位到单页高分辨率截图。没有 Word 时使用 OfficeCLI HTML 渲染作为结构性视觉检查，并在报告中标注未完成真实 Word 分页验证。
+Windows 环境优先通过 OfficeCLI 调用真实 Word 生成整份 contact sheet；发现问题后定位到单页高分辨率截图。没有 Word 时使用 OfficeCLI HTML 渲染作为结构性视觉检查，并在报告中标注未完成真实 Word 分页验证。跨平台 CI 不做像素级截图比较，避免字体和渲染器差异导致脆弱测试；视觉基准用于结构、页数、异常空白和明显溢出判断，最终精细版式由 Windows + Word 核验。
 
 ## 9. 事务与错误处理
 
-生成过程必须写入目标文件同目录的临时 DOCX。只有全部强制 QA 通过后，才原子替换目标路径。
+生成过程必须写入目标文件同目录的临时 DOCX。只有全部强制 QA 通过后，才原子替换目标路径。执行替换前必须运行 `officecli close` 并确认 resident 已释放文件锁；原子替换失败时保留原目标文件并返回错误。
 
 以下情况均返回非零退出码且不覆盖已有成品：
 
@@ -187,7 +193,7 @@ Windows 环境优先通过 OfficeCLI 调用真实 Word 生成整份 contact shee
 - 发现未确认占位符、转义字符或内部模板说明；
 - 强制视觉检查发现明显截断、重叠、异常空白页或版式错误。
 
-错误信息包含阶段、操作编号、OfficeCLI 退出码和经过脱敏的 stderr。默认清理临时 JSON、batch 和失败 DOCX；测试可通过内部夹具保留诊断产物，正式 CLI 不提供旧流程回退。
+错误信息包含阶段、操作编号、OfficeCLI 退出码和经过脱敏的 stderr。不得把完整正文或敏感字段写入日志。默认清理失败 DOCX；公文模型和 batch 全程只存在于内存与进程标准输入中。测试可通过内部夹具保留无敏感内容的诊断产物，正式 CLI 不提供旧流程回退。
 
 ## 10. QA 与测试
 
@@ -224,6 +230,8 @@ Windows 环境优先通过 OfficeCLI 调用真实 Word 生成整份 contact shee
 - 必需字段和样式的 `get` / `query`
 - 占位符、转义字符和内部模板文本泄漏检查
 
+`view issues` 采用公文 profile 专用规则集解释结果：已知且有依据的公文格式差异可进入版本化允许列表，未知问题、内容泄漏、结构错误和严重格式问题必须失败。不得简单要求“零告警”，也不得忽略全部告警。
+
 ### 10.4 视觉测试
 
 - 代表性样例生成全页 contact sheet。
@@ -233,7 +241,7 @@ Windows 环境优先通过 OfficeCLI 调用真实 Word 生成整份 contact shee
 
 ### 10.5 CI
 
-CI 分为不依赖 OfficeCLI 的单元测试和依赖 OfficeCLI 的集成测试。集成测试显式安装受控 OfficeCLI 版本，执行生成、Schema 和结构 QA。若官方分发暂不支持固定版本安装，CI 必须至少记录实际版本并通过兼容版本约束，不能静默使用未知版本。
+CI 分为不依赖 OfficeCLI 的单元测试和依赖 OfficeCLI 的集成测试。集成测试显式安装受控 OfficeCLI 版本，执行生成、Schema 和结构 QA。若官方分发暂不支持固定版本安装，CI 必须记录实际版本并强制版本不低于 `1.0.135`，不能静默使用未知或过低版本。
 
 ## 11. 删除、保留与替换清单
 
@@ -261,7 +269,7 @@ CI 分为不依赖 OfficeCLI 的单元测试和依赖 OfficeCLI 的集成测试�
 - 主 Skill：`official-document-officecli`
 - 导出薄路由：`officecli-docx-export`
 - 导出实现：`src/officecli_export/`
-- 成稿接口：stdin 临时 JSON → OfficeCLI → DOCX
+- 成稿接口：stdin 内存 JSON → OfficeCLI stdin batch → DOCX
 - 测试：模型/规划器单元测试 + OfficeCLI 集成与视觉测试
 - 文档：统一描述新链路并删除旧命令
 
@@ -276,3 +284,14 @@ CI 分为不依赖 OfficeCLI 的单元测试和依赖 OfficeCLI 的集成测试�
 - README、AGENTS、Skill、CI、样例和生成产物不存在旧流程描述。
 - 用户安装 OfficeCLI 后可按文档完成生成；未安装时得到清晰、即时、无副作用的错误。
 
+## 13. 实施切片
+
+本设计覆盖多个相互关联的子系统，实施计划必须按以下可独立验证的切片推进：
+
+1. **运行基础**：依赖发现、版本检查、公文模型、profile 加载、stdin batch runner、事务性输出和单元测试。
+2. **通用公文**：样式、页面、版头、标题、正文、落款、版记、奇偶页码及通知/请示/报告代表性集成测试。
+3. **特殊文种**：信函、命令（令）、纪要的可重建模板、路由和测试。
+4. **质量门槛**：OfficeCLI 结构 QA、问题允许列表、contact sheet、Windows + Word 核验和 CI。
+5. **破坏性切换**：删除旧渲染器、旧 Markdown 成稿模板和旧测试，重命名 Skill，重建生成产物并更新全部文档和样例。
+
+开发分支在前四个切片期间可以暂时保留旧代码用于对照，但任何阶段都不得新增对旧接口的依赖；第五个切片完成后的最终树中不保留兼容入口或双轨运行模式。
