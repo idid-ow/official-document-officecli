@@ -10,6 +10,7 @@ header_size = 24
 title_size = 22
 heading_size = 16
 body_size = 16
+missing_font_policy = "warn"
 notes = [
   "标题和层级优先使用黑体，增强会场材料的辨识度。",
   "正文优先使用仿宋_GB2312，保持中文公文与讲话材料的常见阅读习惯。",

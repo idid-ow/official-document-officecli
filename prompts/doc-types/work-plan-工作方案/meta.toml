@@ -7,3 +7,5 @@ layout_profile = "internal-readable"
 category = "常见正式材料"
 description = "用于专项行动、阶段性工作、制度落地和项目推进。"
 aliases = ["工作方案", "实施方案", "方案"]
+required_sections = ["标题", "制定背景", "总体要求", "工作目标", "主要任务", "实施步骤", "保障措施"]
+officecli_template = "generic"

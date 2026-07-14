@@ -7,3 +7,5 @@ layout_profile = "official-standard"
 category = "法定公文"
 description = "向国内外宣布重要事项或者法定事项。"
 aliases = ["公告"]
+required_sections = ["标题", "公告事项", "执行说明", "落款"]
+officecli_template = "generic"

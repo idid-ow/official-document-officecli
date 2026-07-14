@@ -7,3 +7,5 @@ layout_profile = "internal-readable"
 category = "常见正式材料"
 description = "用于简要报送动态、会议情况、阶段成果和新闻整理。"
 aliases = ["简报", "信息简报", "新闻简报"]
+required_sections = ["标题", "导语", "主要信息", "工作建议或提示"]
+officecli_template = "generic"

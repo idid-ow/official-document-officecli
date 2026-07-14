@@ -7,3 +7,5 @@ layout_profile = "speech-readable"
 category = "常见正式材料"
 description = "用于领导讲话、会议发言、动员部署和总结点评。"
 aliases = ["讲话稿", "发言稿"]
+required_sections = ["标题", "称谓", "开场说明", "形势判断", "重点任务", "工作要求", "结束语"]
+officecli_template = "generic"

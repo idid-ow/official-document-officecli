@@ -7,3 +7,5 @@ layout_profile = "internal-readable"
 category = "常见正式材料"
 description = "用于向领导或上级报送专题信息、风险情况和舆情态势。"
 aliases = ["情况专报", "信息专报", "舆情专报", "专报"]
+required_sections = ["标题", "报送对象", "事项概况", "最新进展", "风险研判", "工作建议"]
+officecli_template = "generic"

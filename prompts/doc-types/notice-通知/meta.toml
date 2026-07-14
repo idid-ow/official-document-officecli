@@ -7,3 +7,5 @@ layout_profile = "official-standard"
 category = "法定公文"
 description = "用于发布、传达、转发事项或安排部署工作。"
 aliases = ["通知"]
+required_sections = ["标题", "主送单位", "正文", "落款"]
+officecli_template = "generic"

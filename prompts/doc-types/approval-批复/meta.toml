@@ -7,3 +7,5 @@ layout_profile = "official-standard"
 category = "法定公文"
 description = "用于答复下级机关请示事项。"
 aliases = ["批复"]
+required_sections = ["标题", "来文依据", "批复意见", "执行要求", "落款"]
+officecli_template = "generic"

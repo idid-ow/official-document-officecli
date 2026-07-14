@@ -7,3 +7,5 @@ layout_profile = "internal-readable"
 category = "常见正式材料"
 description = "用于阶段性复盘、年度总结、专项工作总结。"
 aliases = ["工作总结", "总结", "总结材料"]
+required_sections = ["标题", "基本情况", "主要做法", "工作成效", "存在问题", "下一步打算"]
+officecli_template = "generic"

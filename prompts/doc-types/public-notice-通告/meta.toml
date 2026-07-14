@@ -7,3 +7,5 @@ layout_profile = "official-standard"
 category = "法定公文"
 description = "在一定范围内公布应当遵守或者周知的事项。"
 aliases = ["通告"]
+required_sections = ["标题", "发布缘由", "通告事项", "执行要求", "落款"]
+officecli_template = "generic"
