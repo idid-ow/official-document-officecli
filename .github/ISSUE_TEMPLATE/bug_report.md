@@ -9,8 +9,8 @@ labels: bug
 
 - [ ] 在线 skill
 - [ ] 离线提示词（WebUI / AnythingLLM / Qwen 等）
-- [ ] Word 导出（generate_docx）
-- [ ] 结构校验（check_sections）
+- [ ] OfficeCLI DOCX 生成
+- [ ] DOCX QA 与视觉验证
 - [ ] 文种判定 / 其它：
 
 ## 复现步骤 / 输入
@@ -27,4 +27,5 @@ labels: bug
 
 - 宿主 / 运行方式：
 - Python 版本（如涉及脚本）：
+- OfficeCLI 版本：
 - profile：default

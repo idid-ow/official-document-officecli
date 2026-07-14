@@ -7,3 +7,5 @@ layout_profile = "official-standard"
 category = "法定公文"
 description = "用于向上级汇报工作、反映情况、回复询问。"
 aliases = ["报告"]
+required_sections = ["标题", "主送单位", "基本情况", "工作开展情况", "存在问题", "下一步建议", "落款"]
+officecli_template = "generic"

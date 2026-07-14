@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "doc_type": "order",
+  "title": "测试机关令",
+  "title_breaks": [],
+  "header": {
+    "agency": "测试机关"
+  },
+  "recipient": "",
+  "body": [
+    {"kind": "paragraph", "text": "现公布测试规则，自公布之日起施行。"}
+  ],
+  "attachments": [],
+  "closing": {
+    "date": "2026年7月14日",
+    "seal": "none"
+  },
+  "record": {},
+  "special": {
+    "order_number": "第1号",
+    "signer_title": "测试负责人",
+    "signer_name": "测试签发人"
+  }
+}

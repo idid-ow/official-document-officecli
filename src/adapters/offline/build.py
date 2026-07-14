@@ -17,7 +17,7 @@
 - 单机离线模型前端
 - 仅支持粘贴提示词、不支持 skill 安装的宿主环境
 
-Author: official-document-drafting maintainers
+Author: official-document-officecli maintainers
 """
 
 from __future__ import annotations
@@ -28,8 +28,8 @@ import sys
 from collections.abc import Sequence
 
 
-__author__ = "official-document-drafting maintainers"
-__maintainer__ = "official-document-drafting maintainers"
+__author__ = "official-document-officecli maintainers"
+__maintainer__ = "official-document-officecli maintainers"
 
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -131,6 +131,7 @@ def build_user_prompt(
 ) -> str:
     instruction_block = instruction or "[未单独提供任务说明，请结合素材自行判断主题和成稿目标。]"
     materials_block = materials or "[未附素材文件，请根据当前对话中的其他文字整理。]"
+    contract = read_text(load_profile(profile_name).default_template)
     lines = [
         "请按上面的固定规则和模板处理本次任务。",
         f"- 当前任务类型：{TASK_LABELS[task]}",
@@ -144,15 +145,19 @@ def build_user_prompt(
         materials_block,
         "",
         "## 输出要求",
-        "- 默认直接输出最终 Markdown 成稿。",
+        "- 只输出一个符合 schema v1 的 JSON 对象，不要输出代码围栏、说明或正文预览。",
         "- 不要输出分析过程、思维链或与正文无关的解释。",
-        "- 信息不足时保留占位符或标注待核实。",
+        "- 信息不足时先请求补充；不得虚构，也不得把占位符送入交付对象。",
         "- 如果当前任务更适合提纲而非全文，应明确按提纲格式输出。",
+        "",
+        "## schema v1 字段契约",
+        contract,
     ]
     return "\n".join(lines).strip()
 
 
 def build_user_prompt_template(profile_name: str, doc_type_label: str, drafting_inputs: str = "") -> str:
+    contract = read_text(load_profile(profile_name).default_template)
     lines = [
         "请按上面的固定规则和模板处理本次任务。",
         "",
@@ -162,7 +167,7 @@ def build_user_prompt_template(profile_name: str, doc_type_label: str, drafting_
         f"- 当前 profile：{profile_name}",
         "- 语域：中央·国家部委正式行文（可改：省级机关 / 一般单位）",
         "- 篇幅：完整结构（可改：只要提纲 / 精简）",
-        "- 导出 Word：否（可改：是，则成稿后再用 generate_docx.py 导出）",
+        "- 输出：schema v1 JSON（将临时 pipe 到 OfficeCLI，不保存 JSON）",
     ]
     if drafting_inputs:
         lines += [
@@ -180,10 +185,13 @@ def build_user_prompt_template(profile_name: str, doc_type_label: str, drafting_
         "- 原始材料：[逐条粘贴已确认的事实，带来源/日期；较长先压成要点；未确认的留占位、标待核实]",
         "",
         "## 输出要求",
-        "- 默认直接输出最终 Markdown 成稿。",
+        "- 只输出一个符合 schema v1 的 JSON 对象，不要输出代码围栏、说明或正文预览。",
         "- 不要输出分析过程、思维链或与正文无关的解释。",
-        "- 信息不足时保留占位符或标注待核实。",
+        "- 信息不足时先请求补充；不得把占位符、待核实标记或模板说明写入最终对象。",
         "- 未经材料明确支持的事实不得擅自补写。",
+        "",
+        "## schema v1 字段契约",
+        contract,
     ]
     return "\n".join(lines).strip()
 

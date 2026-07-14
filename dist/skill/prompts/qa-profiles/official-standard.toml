@@ -1,0 +1,7 @@
+schema_version = 1
+officecli_min_version = "1.0.135"
+
+[[allow]]
+code = "body-paragraph-missing-first-line-indent"
+paths = ["/body/p[1]", "/body/p[2]"]
+reason = "版头和居中标题不适用正文首行缩进"

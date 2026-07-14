@@ -7,3 +7,5 @@ layout_profile = "official-standard"
 category = "常见正式材料"
 description = "用于对来函、来文、咨询事项作出正式回复。"
 aliases = ["回复函", "复函"]
+required_sections = ["标题", "主送单位", "来文回顾", "答复意见", "执行要求", "落款"]
+officecli_template = "generic"

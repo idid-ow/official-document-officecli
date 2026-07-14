@@ -1,35 +1,72 @@
 name: CI
 
-# 提交前验证门禁：跑全部测试，并校验 SKILL.md / dist / 模板等产物与 prompts/ 主源同步。
-# 任一漂移或测试失败即红，避免改了主源忘记重新 build。
-
 on:
   push:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
-  test:
+  unit:
+    name: 单元、静态与构建同步
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
       - name: 安装 Python
         uses: actions/setup-python@v5
         with:
-          # 需要 tomllib（标准库，Python 3.11+）。
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
 
-      - name: 安装依赖
-        run: python -m pip install -r requirements.txt
+      - name: 安装开发依赖
+        run: python -m pip install -r requirements-dev.txt
 
-      - name: 代码风格（ruff）
-        run: |
-          python -m pip install ruff
-          python -m ruff check .
+      - name: 静态检查
+        run: python -m ruff check .
 
-      - name: 校验在线与离线产物均与 prompts/ 主源同步
+      - name: 校验在线与离线产物
         run: python src/scripts/build_all.py --check
 
-      - name: 运行测试
-        run: python -m pytest -q
+      - name: 运行不依赖 OfficeCLI 的测试
+        run: python -m pytest -m "not officecli" -q
+
+  officecli-integration:
+    name: OfficeCLI 集成与 HTML 结构渲染
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: 安装测试依赖
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: 按官方脚本安装 OfficeCLI
+        shell: bash
+        run: |
+          curl -fsSL https://d.officecli.ai/install.sh | bash
+          OFFICECLI_BIN="$(command -v officecli || true)"
+          if [ -z "$OFFICECLI_BIN" ]; then
+            OFFICECLI_BIN="$(find "$HOME" -maxdepth 5 -type f -name officecli -perm -u+x -print -quit)"
+          fi
+          test -n "$OFFICECLI_BIN"
+          echo "$(dirname "$OFFICECLI_BIN")" >> "$GITHUB_PATH"
+          "$OFFICECLI_BIN" --version
+
+      - name: 生成并检查六种代表文种
+        env:
+          OFFICECLI_REQUIRED: "1"
+        run: |
+          officecli --version
+          python -m pytest -m officecli -q

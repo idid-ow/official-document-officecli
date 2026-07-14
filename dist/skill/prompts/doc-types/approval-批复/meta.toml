@@ -1,0 +1,11 @@
+id = "approval"
+title = "批复"
+display_name = "批复"
+dir_label = "批复"
+font_profile = "official-standard"
+layout_profile = "official-standard"
+category = "法定公文"
+description = "用于答复下级机关请示事项。"
+aliases = ["批复"]
+required_sections = ["标题", "来文依据", "批复意见", "执行要求", "落款"]
+officecli_template = "generic"

@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "doc_type": "report",
+  "title": "关于 OfficeCLI 安装测试情况的报告",
+  "title_breaks": [],
+  "header": {"agency": "测试机关", "document_number": "测试〔2026〕3号"},
+  "recipient": "上级机关：",
+  "body": [
+    {"kind": "heading", "level": 1, "text": "一、基本情况"},
+    {"kind": "paragraph", "text": "已完成 OfficeCLI 安装和基础命令验证。"},
+    {"kind": "heading", "level": 1, "text": "二、下一步安排"},
+    {"kind": "paragraph", "text": "继续开展公文结构和版式核验。特此报告。"}
+  ],
+  "attachments": [],
+  "closing": {"agency": "测试机关", "date": "2026年7月14日", "seal": "none"},
+  "record": {},
+  "special": {}
+}

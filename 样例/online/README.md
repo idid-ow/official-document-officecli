@@ -1,14 +1,3 @@
-# online 示例
+# Online 样例
 
-本目录对应 README 中的联网使用场景，例如：
-
-- Codex / agents
-- Claude Code
-
-当前已提供：
-
-- [report-报告/](./report-%E6%8A%A5%E5%91%8A)
-- [briefing-简报/](./briefing-%E7%AE%80%E6%8A%A5)
-- [notice-通知/](./notice-%E9%80%9A%E7%9F%A5)
-- [request-请示/](./request-%E8%AF%B7%E7%A4%BA)
-- [minutes-纪要/](./minutes-%E7%BA%AA%E8%A6%81)
+联网场景先核验公开来源并整理到各目录的 task.md 与 materials.md，再在内存中形成 schema v1 对象，通过 OfficeCLI 生成 DOCX。不得保存 JSON 或公文 Markdown 中间稿。

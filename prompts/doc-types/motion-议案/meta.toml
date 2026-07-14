@@ -7,3 +7,5 @@ layout_profile = "official-standard"
 category = "法定公文"
 description = "具有特定法定主体和程序要求的议案。"
 aliases = ["议案"]
+required_sections = ["标题", "提请审议事项", "依据与理由", "议案内容", "落款"]
+officecli_template = "generic"

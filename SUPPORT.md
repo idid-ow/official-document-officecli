@@ -1,14 +1,12 @@
-# 获取帮助
+# 支持说明
 
-遇到问题或想咨询用法，请通过本仓库的 GitHub Issues 反馈：
+遇到问题时，请先确认 Python 不低于 3.11、OfficeCLI 不低于 1.0.135，并运行：
 
-- 新建 Issue：https://github.com/zhaohui-yang/official-document-drafting/issues/new/choose
-- 浏览已有 Issue（可能已有人问过）：https://github.com/zhaohui-yang/official-document-drafting/issues
+```powershell
+officecli --version
+python -m src.officecli_export --help
+```
 
-为便于定位，提问时请尽量附上：
+然后前往 [Issues](https://github.com/idid-ow/official-document-officecli/issues) 搜索或提交问题。请附上操作系统、Python 版本、OfficeCLI 版本、文种、去敏后的命令与完整错误。
 
-- 使用场景：在线 skill / 离线提示词（WebUI、AnythingLLM、Qwen 等）/ Word 导出 / 文种判定。
-- 你的输入或命令、期望结果与实际结果。
-- 涉及的文种、文件路径或报错信息。
-
-安装、使用、构建、版式等常见问题，多数能在 [README.md](./README.md) 找到答案；贡献相关见 [CONTRIBUTING.md](./CONTRIBUTING.md)。
+不要上传未脱敏公文、内部附件、密钥、账号信息或未授权字体。项目不会为用户自动安装 OfficeCLI 或修改系统环境。

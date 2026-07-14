@@ -14,9 +14,9 @@ SKILLS_DIR = REPO_ROOT / "skills"
 
 # 每个 skill -> 它在 SKILL.md 中承诺存在的关键入口（相对仓库根）。
 SKILL_ENTRYPOINTS = {
-    "docx-export": [
-        "src/scripts/generate_docx.py",
-        "src/scripts/install_fonts.sh",
+    "officecli-docx-export": [
+        "src/officecli_export/__main__.py",
+        "assets/officecli-templates/manifest.toml",
         "prompts/font-profiles",
         "prompts/layout-profiles",
     ],
@@ -26,7 +26,7 @@ SKILL_ENTRYPOINTS = {
         "prompts/profiles/default.toml",
     ],
     "document-qa": [
-        "src/scripts/check_sections.py",
+        "src/officecli_export/qa.py",
         "docs/references/style-rules.md",
         "prompts/core/doc-type-guardrails.md",
     ],
@@ -38,7 +38,7 @@ SKILL_ENTRYPOINTS = {
     "ministry-news-daily": [
         "prompts/doc-types/report-报告/spec.md",
         "prompts/core/doc-type-guardrails.md",
-        "src/scripts/generate_docx.py",
+        "src/officecli_export/__main__.py",
         "skills/_common/web-collection.md",
     ],
     "doc-type-routing": [
@@ -49,7 +49,7 @@ SKILL_ENTRYPOINTS = {
     "policy-keyword-tracker": [
         "prompts/doc-types/special-report-情况专报/spec.md",
         "prompts/core/doc-type-guardrails.md",
-        "src/scripts/generate_docx.py",
+        "src/officecli_export/__main__.py",
         "skills/_common/web-collection.md",
     ],
 }

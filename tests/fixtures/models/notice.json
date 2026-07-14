@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "doc_type": "notice",
+  "title": "关于开展安装测试工作的通知",
+  "title_breaks": [],
+  "header": {
+    "agency": "测试机关",
+    "document_number": "测试〔2026〕1号"
+  },
+  "recipient": "各有关单位：",
+  "body": [
+    {"kind": "heading", "level": 1, "text": "一、工作目标"},
+    {"kind": "paragraph", "text": "按计划完成测试工作。"}
+  ],
+  "attachments": [],
+  "closing": {
+    "agency": "测试机关",
+    "date": "2026年7月14日",
+    "seal": "none"
+  },
+  "record": {},
+  "special": {}
+}

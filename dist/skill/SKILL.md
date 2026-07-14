@@ -1,14 +1,14 @@
 ---
-name: official-document-drafting
-description: 起草、改写、润色、扩写、压缩、规范并导出中文公文与行政正式文本。Use when the user asks to write, revise, summarize, standardize, or convert 公文、决议、决定、命令、公告、公报、通告、意见、通知、通报、报告、请示、批复、议案、函、纪要，以及总结、简报、新闻简报、信息专报、舆情专报、汇报材料、讲话稿、工作方案、实施方案、回复函等正式机关或单位文稿，尤其适用于需要固定文种结构、正式机关语气、统一口径、规范标题、层级编号、落款日期、模板套用、Word docx 导出，或将当前新闻材料整理为正式公文和正式汇报材料的场景。
-metadata: {"openclaw": {"homepage": "https://github.com/zhaohui-yang/official-document-drafting", "requires": {"bins": ["bash", "python3", "curl"]}}}
+name: official-document-officecli
+description: Use when drafting, revising, standardizing, generating, checking, or exporting Chinese official documents and formal administrative materials as Word DOCX, including 通知、请示、报告、函、纪要、命令、决定、简报、专报、讲话稿、工作方案 and related document types.
+metadata: {"openclaw": {"homepage": "https://github.com/idid-ow/official-document-officecli", "requires": {"bins": ["python3", "officecli"]}}}
 ---
 
 <!-- Generated from prompts/ and src/adapters/skill/build.py. 自包含包，详情在 references/。 -->
 
-# 公文写作
+# OfficeCLI 公文写作
 
-把新闻素材、零散信息或既有文稿整理成规范的中文公文与正式材料，并可导出 Word。本文件只保留入口、流程和文种目录；详细规则按需读取 `references/` 下对应文件，不在此重复展开。
+把新闻素材、零散信息或既有文稿整理成 schema v1 结构对象，并通过 OfficeCLI 直接生成或检查 Word DOCX。OfficeCLI 1.0.135 或更高版本是硬依赖；详细规则按需读取 `references/`。
 
 核心原则：真实性优先于文采；不编造事实、政策依据、数字、文件号、会议结论；信息不足时保留占位符或标注待核实。完整边界见 `references/core-政策边界.md` 与 `references/core-事实核验与防编造.md`。
 
@@ -16,8 +16,8 @@ metadata: {"openclaw": {"homepage": "https://github.com/zhaohui-yang/official-do
 
 - 先按需读取 `references/` 下相关文件，无需一次性加载全部。
 - 判断文种（见“文种目录”与 `references/core-处理流程.md` 的文种路由），再读对应 `references/文种-<文种>.md`。
-- 每个文种参考已含：起草要点（用户需提供什么）、撰写思路、写作规则、字体/版式方案、模板。
-- 用户要求 Word 时，先形成结构正确的 Markdown 成稿，再用导出脚本生成 `.docx`。
+- 每个文种参考已含起草要点、撰写思路、写作规则和字体/版式方案。
+- 在内存中形成 schema v1 JSON，直接 pipe 到 `python -m src.officecli_export`；不要保存 JSON 或创建中间成稿。
 
 ## References（按需读取）
 
@@ -39,10 +39,10 @@ metadata: {"openclaw": {"homepage": "https://github.com/zhaohui-yang/official-do
 1. 先读 `references/core-政策边界.md` 与 `references/core-事实核验与防编造.md` 的事实与政策底线；任何起草都以真实性优先于文采。
 2. 判断文种：先判断是否法定公文 15 种，否则落到常见正式材料；判断行文方向（上行/下行/平行/公开）、发文主体、主送对象、事项性质与时间要求。详细文种路由见 `references/core-处理流程.md`。
 3. 按需读取 `references/core-语言与输出.md`、`references/core-版式与导出.md`、`references/core-撰写思路与语域.md` 等共享规则，只加载本次需要的部分，不一次性全量加载。
-4. 读取对应 `references/文种-<文种>.md`，其中已含起草要点、撰写思路、写作规则、字体/版式方案与模板。
-5. 默认直接输出最终 Markdown 成稿；用户只要求提纲时输出提纲。信息不足时保留 `[发文单位]`、`[日期]`、`[待核实]` 等占位符，不虚构。
-6. 需要 Word 时，确认 Markdown 结构正确后用仓库内的导出脚本 `src/scripts/generate_docx.py`，按文种字体与版式方案导出。
-7. 成稿前校对错别字、病句、标点、数字、日期、称谓和机构名称。
+4. 读取对应 `references/文种-<文种>.md`，再按 `prompts/core/fallback-template.md` 在内存中形成 schema v1 对象。
+5. 不创建 Markdown 中间稿；信息不足时先补充确认，不把占位符送入交付文件。
+6. 将 UTF-8 JSON 直接 pipe 到 `python -m src.officecli_export --doc-type <文种> --output <文件.docx>`；JSON 不落盘。
+7. 仅在 OfficeCLI QA 通过后交付 DOCX；已有文件用 `--check` 复检。
 
 ## 文种目录
 

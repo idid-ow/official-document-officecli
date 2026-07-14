@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pathlib
 import tomllib
+from typing import TypeAlias
 
 
 # 代码统一放在 src/ 下：paths.py 位于 src/adapters/paths.py，仓库根为上溯三层。
@@ -16,9 +17,9 @@ LAYOUT_PROFILES_DIR = PROMPTS_DIR / "layout-profiles"
 DIST_DIR = REPO_ROOT / "dist"
 ROOT_SKILL_PATH = REPO_ROOT / "SKILL.md"
 # agent 接口产物只保留在 dist/skill/agents/openai.yaml（见 skill/build.py 的 DIST_AGENT_PATH）。
-ROOT_TEMPLATES_DIR = REPO_ROOT / "assets" / "templates"
 DOC_TYPE_GUARDRAILS_PATH = PROMPTS_DIR / "core" / "doc-type-guardrails.md"
 FONT_CATALOG_PATH = REPO_ROOT / "assets" / "fonts" / "catalog.toml"
+BuildContent: TypeAlias = str | bytes
 
 
 def read_text(path: pathlib.Path) -> str:
@@ -28,6 +29,20 @@ def read_text(path: pathlib.Path) -> str:
 def write_text(path: pathlib.Path, content: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")
+
+
+def read_build_content(path: pathlib.Path) -> BuildContent:
+    """读取构建资源；DOCX 保持二进制，其余项目主源使用 UTF-8 文本。"""
+
+    return path.read_bytes() if path.suffix.lower() == ".docx" else path.read_text(encoding="utf-8")
+
+
+def write_build_content(path: pathlib.Path, content: BuildContent) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if isinstance(content, bytes):
+        path.write_bytes(content)
+    else:
+        path.write_text(content, encoding="utf-8")
 
 
 def load_toml(path: pathlib.Path) -> dict:

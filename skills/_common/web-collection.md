@@ -18,7 +18,7 @@
 ## 输出与保存路径（共享部分）
 
 - 路径约定以主源 `prompts/core/workflow.md`「输出根目录 / 子目录映射」为准，不另立规则。
-- 根目录默认 `~/official-document-drafting-output/`，或环境变量 `OFFICIAL_DOC_OUTPUT_DIR`。
+- 根目录默认 `~/official-document-officecli-output/`，或环境变量 `OFFICIAL_DOC_OUTPUT_DIR`。
 - 成稿命名 `YYYYMMDD-…-vNN.{md,docx}`，采集底稿存 `-materials.md`；同名不覆盖、递增 `-vNN`。用户指定路径时以用户为准，不写入仓库目录。
 - **业务素材同目录（最小授权）**：采集底稿、成稿、`.docx` 与引用图片落在同一子目录、用 `./` 引用，运行时只对该目录授读写权、不跨目录拉素材，详见 `AGENTS.md`「业务素材同目录与最小授权」与 `prompts/core/workflow.md`。
 
@@ -33,4 +33,4 @@
 - 真实性优先：只汇总**检索到且有来源**的事实；研判性内容与建议要与已核实事实分段，并明示是判断而非新事实。
 - 写作规则一律以 `prompts/doc-types/<文种>/spec.md` 主源为准，skill 不复制规则。
 - 仅做信息汇总与成稿，不代表任何机关口径；涉密、内部或未公开信息不采集。
-- 需要校验成稿结构时，转 `document-qa` skill（`src/scripts/check_sections.py <type>`）。
+- 需要校验成稿结构与样式时，转 `document-qa` skill，使用 `python -m src.officecli_export --check <file.docx> --doc-type <type> --json`。

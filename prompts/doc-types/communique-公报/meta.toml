@@ -7,3 +7,5 @@ layout_profile = "official-standard"
 category = "法定公文"
 description = "公开发布重要决定、重大事项或重要会议情况。"
 aliases = ["公报"]
+required_sections = ["标题", "背景概况", "主要内容", "结语"]
+officecli_template = "generic"

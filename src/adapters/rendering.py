@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import pathlib
 
 from adapters.doc_types import (
     DocType,
@@ -13,10 +12,8 @@ from adapters.doc_types import (
 from adapters.paths import (
     DOC_TYPE_GUARDRAILS_PATH,
     REPO_ROOT,
-    ROOT_TEMPLATES_DIR,
     read_text,
     shift_markdown_headings,
-    write_text,
 )
 from adapters.profiles import (
     Profile,
@@ -41,7 +38,7 @@ def render_doc_type_guardrails() -> str:
 SKILL_FILE_INDEX = "\n".join(
     [
         "```",
-        "official-document-drafting/",
+        "official-document-officecli/",
         "├── SKILL.md                       # 本文件：入口、任务路由、默认流程、文种目录（由 prompts/ 生成）",
         "├── prompts/",
         "│   ├── core/                      # 共享总规则主源（在线按需读取，离线提示词内联）",
@@ -50,12 +47,13 @@ SKILL_FILE_INDEX = "\n".join(
         "│   │   ├── workflow.md            # 文种判断、文种路由规则、保存与命名约定",
         "│   │   ├── style.md               # 语言风格、标题层级、正文结尾、落款、主送/附件/版记",
         "│   │   ├── layout.md              # 基线版式与 Word 导出约定",
-        "│   │   └── fallback-template.md   # 无独立文种模板时的兜底骨架",
+        "│   │   └── fallback-template.md   # schema v1 JSON 字段契约",
         "│   ├── doc-types/<id>-<文种>/     # 各文种 spec.md（写作规则/版式要求/模板）、meta.toml、examples.md",
         "│   ├── font-profiles/*.toml       # 字体方案",
         "│   ├── layout-profiles/*.toml     # 版式参数方案",
         "│   └── profiles/*.toml            # 在线/离线构建 profile",
-        "├── src/scripts/generate_docx.py       # Markdown 成稿导出 .docx（--doc-type 自动套用字体与版式）",
+        "├── src/officecli_export/               # schema v1 直达 OfficeCLI DOCX 的运行时",
+        "├── assets/officecli-templates/         # 函、令、纪要可重建基础 DOCX 与哈希清单",
         "├── src/adapters/skill/build.py        # 由 prompts/ 生成 SKILL.md 等在线产物（--check 校验同步）",
         "└── docs/references/                    # 面向读者的说明文档，操作性规则以 prompts/core 为准",
         "```",
@@ -89,7 +87,7 @@ def render_skill_routing_table(profile: Profile) -> str:
         [
             "| 具体文种的写作规则、版式要求、模板 | 下方“文种目录”对应的 `spec.md` |",
             "| 字体与版式精确参数 | `prompts/font-profiles/<方案>.toml`、`prompts/layout-profiles/<方案>.toml` |",
-            "| 没有独立文种模板时的兜底骨架 | `prompts/core/fallback-template.md` |",
+            "| schema v1 字段契约 | `prompts/core/fallback-template.md` |",
         ]
     )
     return "\n".join(rows)
@@ -100,10 +98,10 @@ SKILL_DEFAULT_FLOW = "\n".join(
         "1. 先读事实与政策底线（`policy.md`、`doc-type-guardrails.md`）；任何起草都以真实性优先于文采。",
         "2. 判断文种：先判断是否法定公文 15 种，否则落到常见正式材料；判断行文方向（上行/下行/平行/公开）、发文主体、主送对象、事项性质与时间要求。详细文种路由规则见 `prompts/core/workflow.md`。",
         "3. 按任务类型从“任务路由”读取语言（`style.md`）、版式（`layout.md`）等共享规则，只加载本次需要的部分，不一次性全量加载。",
-        "4. 读取目标文种 `spec.md` 的“写作规则”“版式要求”“模板”，并按 `meta.toml` 的 `font_profile`、`layout_profile` 应用字体与版式；无独立模板时退回 `prompts/core/fallback-template.md`。",
-        "5. 默认直接输出最终 Markdown 成稿；用户只要求提纲时输出提纲。信息不足时保留 `[发文单位]`、`[日期]`、`[待核实]` 等占位符，不虚构。",
-        "6. 需要 Word 时，确认 Markdown 结构正确后调用 `src/scripts/generate_docx.py`，按文种 `meta.toml` 的字体与版式方案导出。",
-        "7. 成稿前校对错别字、病句、标点、数字、日期、称谓和机构名称。",
+        "4. 读取目标文种 `spec.md` 与 `meta.toml`，在内存中形成 `prompts/core/fallback-template.md` 定义的 schema v1 对象；不要创建 Markdown 中间稿。",
+        "5. 信息不足时先补充确认；不得把占位符、待核实标记或模板说明送入交付文件，也不得虚构。",
+        "6. 将 UTF-8 JSON 直接 pipe 到 `python -m src.officecli_export --doc-type <文种> --output <文件.docx>`。JSON 只作临时传输，不落盘。",
+        "7. 仅在命令返回成功且 QA 报告通过后交付 DOCX；需要复检现有文件时使用同一入口的 `--check`。",
     ]
 )
 
@@ -113,10 +111,10 @@ SKILL_DEFAULT_FLOW_REFERENCE = "\n".join(
         "1. 先读 `references/core-政策边界.md` 与 `references/core-事实核验与防编造.md` 的事实与政策底线；任何起草都以真实性优先于文采。",
         "2. 判断文种：先判断是否法定公文 15 种，否则落到常见正式材料；判断行文方向（上行/下行/平行/公开）、发文主体、主送对象、事项性质与时间要求。详细文种路由见 `references/core-处理流程.md`。",
         "3. 按需读取 `references/core-语言与输出.md`、`references/core-版式与导出.md`、`references/core-撰写思路与语域.md` 等共享规则，只加载本次需要的部分，不一次性全量加载。",
-        "4. 读取对应 `references/文种-<文种>.md`，其中已含起草要点、撰写思路、写作规则、字体/版式方案与模板。",
-        "5. 默认直接输出最终 Markdown 成稿；用户只要求提纲时输出提纲。信息不足时保留 `[发文单位]`、`[日期]`、`[待核实]` 等占位符，不虚构。",
-        "6. 需要 Word 时，确认 Markdown 结构正确后用仓库内的导出脚本 `src/scripts/generate_docx.py`，按文种字体与版式方案导出。",
-        "7. 成稿前校对错别字、病句、标点、数字、日期、称谓和机构名称。",
+        "4. 读取对应 `references/文种-<文种>.md`，再按 `prompts/core/fallback-template.md` 在内存中形成 schema v1 对象。",
+        "5. 不创建 Markdown 中间稿；信息不足时先补充确认，不把占位符送入交付文件。",
+        "6. 将 UTF-8 JSON 直接 pipe 到 `python -m src.officecli_export --doc-type <文种> --output <文件.docx>`；JSON 不落盘。",
+        "7. 仅在 OfficeCLI QA 通过后交付 DOCX；已有文件用 `--check` 复检。",
     ]
 )
 
@@ -137,7 +135,7 @@ def render_skill_markdown(profile: Profile, doc_types: list[DocType]) -> str:
             "",
             f"# {profile.skill_title}",
             "",
-            "`official-document-drafting` 的统一入口：把新闻素材、零散信息或既有文稿整理成规范的中文公文与正式材料，并可导出 Word。本文件只保留入口、任务路由、默认流程和文种目录；详细规则按需读取 `prompts/core/*.md` 和对应文种 `spec.md`，不在此重复展开。",
+            "`official-document-officecli` 的统一入口：把新闻素材、零散信息或既有文稿整理成结构化公文，并通过 OfficeCLI 直接生成、检查 Word DOCX。OfficeCLI 1.0.135 或更高版本是硬依赖。",
             "",
             "核心原则：真实性优先于文采；不编造事实、政策依据、数字、文件号、会议结论；信息不足时保留占位符或标注待核实。完整边界见 `prompts/core/policy.md` 与 `prompts/core/doc-type-guardrails.md`。",
             "",
@@ -147,7 +145,7 @@ def render_skill_markdown(profile: Profile, doc_types: list[DocType]) -> str:
             "- 判断当前任务最匹配的文种（见“文种目录”与 `prompts/core/workflow.md` 的文种路由规则）。",
             "- 文种确定后，先应用 `prompts/core/doc-type-guardrails.md`，再读取对应文种目录的 `spec.md`，按其中“写作规则”“版式要求”“模板”章节处理，并按 `meta.toml` 中的 `font_profile` 和 `layout_profile` 应用字体与版式参数。",
             "- 如存在 `examples.md`，并且用户明确要求更贴近既有样稿或单位写法，再按需参考。",
-            "- 用户要求 Word 时，先形成结构正确的 Markdown 成稿，再调用 `src/scripts/generate_docx.py` 导出。",
+            "- 按 `prompts/core/fallback-template.md` 形成 schema v1 对象，并直接 pipe 到 `python -m src.officecli_export`；不要创建中间成稿文件。",
             "",
             "## 文件索引",
             "",
@@ -167,7 +165,7 @@ def render_skill_markdown(profile: Profile, doc_types: list[DocType]) -> str:
             "",
             "本入口负责「起草」。以下同源 skill（在 `skills/`，共用同一份 `prompts/` 主源，不复制规则）处理相邻能力：",
             "",
-            "- `skills/docx-export`：成稿后导出机关版式 `.docx`、调字体/页边距/页码。",
+            "- `skills/officecli-docx-export`：生成或复检机关版式 `.docx`。",
             "- `skills/document-qa`：校验成稿章节是否齐全、层级是否规范、有无无依据表述。",
             "- `skills/offline-prompt-packager`：打包断网单机可用的离线提示词。",
             "- `skills/skill-build`：从 `prompts/` 主源重新生成并 `--check` 校验产物同步。",
@@ -220,11 +218,9 @@ def render_doc_type_reference(
         "",
         spec.layout_rules,
         "",
-        "## 模板",
+        "## 结构提示",
         "",
-        "```markdown",
-        spec.template,
-        "```",
+        "按文种规则填充 schema v1 的 header、recipient、body、attachments、closing、record 与 special 字段；不要把本参考渲染为中间成稿。",
     ]
     return "\n".join(blocks).rstrip() + "\n"
 
@@ -262,8 +258,8 @@ def render_skill_markdown_reference_mode(profile: Profile, doc_types: list[DocTy
             "",
             f"# {profile.skill_title}",
             "",
-            "把新闻素材、零散信息或既有文稿整理成规范的中文公文与正式材料，并可导出 Word。"
-            "本文件只保留入口、流程和文种目录；详细规则按需读取 `references/` 下对应文件，不在此重复展开。",
+            "把新闻素材、零散信息或既有文稿整理成 schema v1 结构对象，并通过 OfficeCLI 直接生成或检查 Word DOCX。"
+            "OfficeCLI 1.0.135 或更高版本是硬依赖；详细规则按需读取 `references/`。",
             "",
             "核心原则：真实性优先于文采；不编造事实、政策依据、数字、文件号、会议结论；信息不足时保留占位符或标注待核实。"
             "完整边界见 `references/core-政策边界.md` 与 `references/core-事实核验与防编造.md`。",
@@ -272,8 +268,8 @@ def render_skill_markdown_reference_mode(profile: Profile, doc_types: list[DocTy
             "",
             "- 先按需读取 `references/` 下相关文件，无需一次性加载全部。",
             "- 判断文种（见“文种目录”与 `references/core-处理流程.md` 的文种路由），再读对应 `references/文种-<文种>.md`。",
-            "- 每个文种参考已含：起草要点（用户需提供什么）、撰写思路、写作规则、字体/版式方案、模板。",
-            "- 用户要求 Word 时，先形成结构正确的 Markdown 成稿，再用导出脚本生成 `.docx`。",
+            "- 每个文种参考已含起草要点、撰写思路、写作规则和字体/版式方案。",
+            "- 在内存中形成 schema v1 JSON，直接 pipe 到 `python -m src.officecli_export`；不要保存 JSON 或创建中间成稿。",
             "",
             "## References（按需读取）",
             "",
@@ -333,10 +329,8 @@ def render_offline_system_prompt(profile: Profile, doc_types: list[DocType], doc
                     "## 可用文种目录",
                     format_doc_type_catalog(doc_types, profile.category_order),
                     "",
-                    "## 兜底骨架",
-                    "```markdown",
+                    "## schema v1 输出契约",
                     read_text(profile.default_template),
-                    "```",
                 ]
             )
         )
@@ -394,10 +388,9 @@ def render_offline_system_prompt(profile: Profile, doc_types: list[DocType], doc
         doc_type_spec.layout_rules,
         "```",
         "",
-        "## 当前文种模板",
-        "```markdown",
-        doc_type_spec.template,
-        "```",
+        "## schema v1 输出契约",
+        "以下契约决定最终输出格式；只输出单个 JSON 对象，不要输出代码围栏或说明。",
+        read_text(profile.default_template),
     ]
     parts.append("\n".join(doc_blocks))
 
@@ -414,24 +407,3 @@ def render_offline_system_prompt(profile: Profile, doc_types: list[DocType], doc
         )
 
     return "\n\n".join(part.strip() for part in parts if part.strip())
-
-
-def build_template_outputs(
-    doc_types: list[DocType], fallback_template: pathlib.Path
-) -> dict[pathlib.Path, str]:
-    """构建 `assets/templates/` 下应落盘的模板内容（路径 -> 内容）。
-
-    返回结构供 `src/adapters/skill/build.py` 统一写盘与 `--check` 校验，确保模板与
-    各文种 `spec.md` 的“模板”章节、兜底骨架保持同步、不漂移。
-    """
-    outputs: dict[pathlib.Path, str] = {}
-    for item in doc_types:
-        outputs[ROOT_TEMPLATES_DIR / f"{item.id}.md"] = parse_doc_type_spec(item.spec_path).template + "\n"
-    outputs[ROOT_TEMPLATES_DIR / "official-types-outline.md"] = read_text(fallback_template) + "\n"
-    return outputs
-
-
-# 目前无调用方，保留兼容，后续可单独清理。
-def export_templates(doc_types: list[DocType], fallback_template: pathlib.Path) -> None:
-    for path, content in build_template_outputs(doc_types, fallback_template).items():
-        write_text(path, content)

@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "doc_type": "minutes",
+  "title": "OfficeCLI 测试专题会议纪要",
+  "title_breaks": [],
+  "header": {},
+  "recipient": "",
+  "body": [
+    {"kind": "paragraph", "text": "会议研究了专用模板联调事项。"}
+  ],
+  "attachments": [],
+  "closing": {},
+  "record": {},
+  "special": {
+    "meeting_name": "OfficeCLI 测试专题会",
+    "meeting_date": "2026年7月14日",
+    "attendees": ["模板测试人员", "质量检查人员"],
+    "decisions": ["完成结构核验", "保留自动检查报告"]
+  }
+}

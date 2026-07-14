@@ -7,3 +7,5 @@ layout_profile = "official-standard"
 category = "法定公文"
 description = "用于向上级请求指示、批准。"
 aliases = ["请示"]
+required_sections = ["标题", "主送单位", "事项背景", "请示事项", "请示意见", "落款"]
+officecli_template = "generic"

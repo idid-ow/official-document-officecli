@@ -6,16 +6,28 @@
 等价于在测试里跑一遍 `build.py --check`，覆盖全部生成目标（含模板）。
 """
 
+from pathlib import Path
+import subprocess
+import sys
 import unittest
 
 from adapters.offline.build import DEFAULT_OFFLINE_PROFILES, build_profile_targets
-from adapters.skill.build import build_targets
+from adapters.skill.build import DIST_SKILL_DIR, build_targets
 from adapters.shared import (
     build_skill_references,
     load_doc_types,
     load_profile,
     render_skill_markdown_reference_mode,
+    render_skill_markdown,
 )
+
+
+def artifact_matches(path: Path, expected: str | bytes) -> bool:
+    if not path.exists():
+        return False
+    if isinstance(expected, bytes):
+        return path.read_bytes() == expected
+    return path.read_text(encoding="utf-8") == expected
 
 
 class BuildSyncTests(unittest.TestCase):
@@ -29,7 +41,7 @@ class BuildSyncTests(unittest.TestCase):
 
         stale: list[str] = []
         for path, expected in targets.items():
-            if not path.exists() or path.read_text(encoding="utf-8") != expected:
+            if not artifact_matches(path, expected):
                 stale.append(str(path))
 
         self.assertEqual(
@@ -57,6 +69,39 @@ class BuildSyncTests(unittest.TestCase):
         self.assertNotIn("](prompts/", skill_ref)
         self.assertNotIn("](./prompts/", skill_ref)
 
+    def test_skill_uses_officecli_runtime_without_markdown_draft(self) -> None:
+        profile = load_profile("default")
+        text = render_skill_markdown(profile, load_doc_types())
+
+        self.assertIn("name: official-document-officecli", text)
+        self.assertIn("python -m src.officecli_export", text)
+        self.assertNotIn("Markdown " + "成稿", text)
+
+    def test_dist_skill_contains_runtime_and_resources(self) -> None:
+        targets = build_targets(load_profile("default"), load_doc_types())
+        rels = {
+            path.relative_to(DIST_SKILL_DIR).as_posix()
+            for path in targets
+            if path.is_relative_to(DIST_SKILL_DIR)
+        }
+
+        self.assertIn("src/officecli_export/__main__.py", rels)
+        self.assertIn("prompts/doc-types/notice-通知/meta.toml", rels)
+        self.assertIn("assets/officecli-templates/letter.docx", rels)
+
+    def test_dist_skill_runtime_help_is_executable(self) -> None:
+        result = subprocess.run(
+            [sys.executable, "-m", "src.officecli_export", "--help"],
+            cwd=DIST_SKILL_DIR,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("OfficeCLI", result.stdout)
+
     def test_offline_artifacts_match_source(self) -> None:
         """离线 dist/offline/** 也是预渲染快照，须与主源同步（在线侧已有同等守卫）。"""
         stale: list[str] = []
@@ -64,7 +109,7 @@ class BuildSyncTests(unittest.TestCase):
         for profile_name in DEFAULT_OFFLINE_PROFILES:
             for path, expected in build_profile_targets(profile_name).items():
                 total += 1
-                if not path.exists() or path.read_text(encoding="utf-8") != expected:
+                if not artifact_matches(path, expected):
                     stale.append(str(path))
 
         self.assertGreater(total, 0)

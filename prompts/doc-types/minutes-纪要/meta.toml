@@ -7,3 +7,5 @@ layout_profile = "official-standard"
 category = "法定公文"
 description = "用于记载会议主要情况和议定事项。"
 aliases = ["纪要", "会议纪要"]
+required_sections = ["会议基本信息", "责任分工", "后续要求"]
+officecli_template = "minutes"
