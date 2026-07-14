@@ -95,6 +95,14 @@ $documentJson | python -m src.officecli_export `
   --output 成稿.docx
 ```
 
+对已有 DOCX 的独立质检入口为：
+
+```powershell
+python -m src.officecli_export --check 成稿.docx --doc-type 通知
+```
+
+该入口取代旧的 Markdown 章节检查脚本，并复用同一套 OfficeCLI 结构、内容、Schema 和视觉 QA；不得要求先导出或保存 Markdown 成稿。
+
 标准输入中的 JSON 由 Skill 在运行时生成。CLI 读取后保存在内存中；规划器生成的 batch JSON 通过 OfficeCLI 标准输入传递，不写入磁盘。运行时唯一包含业务内容的临时产物是目标目录中的临时 DOCX。
 
 所有外部进程必须使用 `subprocess` 参数数组和 `shell=False`，batch 内容通过 `input=` 传入。不得把用户正文、标题、路径或字段拼进 shell 命令字符串，避免引号、美元符号、换行和恶意内容造成命令注入或内容损坏。
@@ -147,6 +155,8 @@ OfficeCLI 使用优先级固定为：语义 DOM → dotted 属性 → `raw-set`�
 - OfficeCLI 版本记录。
 
 不得只手工提交无法重建的二进制模板。模板中不包含真实机关名称、公章、签名、文号或其他业务数据。
+
+`dist/skill/` 必须是可独立安装的自包含包，除规则 references 外还要携带 `src/officecli_export/` 运行时、其必需的 profile/文种元数据、OfficeCLI 模板构建源和基础 DOCX。构建同步测试同时校验这些文本与二进制资源，避免安装后的 Skill 引用仓库外文件。独立包仍只依赖 Python 3.11+ 标准库与用户预装的 OfficeCLI，不复制 OfficeCLI 二进制。
 
 ### 6.3 版式基线
 
@@ -249,9 +259,11 @@ CI 分为不依赖 OfficeCLI 的单元测试和依赖 OfficeCLI 的集成测试�
 
 - `src/docgen/`
 - `src/scripts/generate_docx.py`
+- `src/scripts/check_sections.py`
 - `src/renderers/docx.py`
+- `src/renderers/validate.py`
 - `tests/test_generate_docx.py`
-- Markdown→DOCX 专用解析和兼容代码
+- 旧 Markdown 成稿章节检查测试、Markdown→DOCX 专用解析和兼容代码
 - `assets/templates/*.md` 公文成稿模板
 - 样例中的公文成稿 `.md` 和对应“提示词→Markdown→DOCX”说明
 
@@ -277,6 +289,7 @@ CI 分为不依赖 OfficeCLI 的单元测试和依赖 OfficeCLI 的集成测试�
 
 - 仓库中不存在可执行的 Markdown→DOCX 导出路径。
 - 旧生成器、旧 OOXML 打包器和旧兼容入口被删除。
+- 旧 Markdown 成稿质检入口被 OfficeCLI DOCX 质检入口取代。
 - 代表性文种能从运行时 JSON 生成 DOCX。
 - OfficeCLI 是唯一 DOCX 创建和修改引擎。
 - 结构测试、OfficeCLI Schema、内容检查和代表性视觉检查通过。
@@ -292,6 +305,6 @@ CI 分为不依赖 OfficeCLI 的单元测试和依赖 OfficeCLI 的集成测试�
 2. **通用公文**：样式、页面、版头、标题、正文、落款、版记、奇偶页码及通知/请示/报告代表性集成测试。
 3. **特殊文种**：信函、命令（令）、纪要的可重建模板、路由和测试。
 4. **质量门槛**：OfficeCLI 结构 QA、问题允许列表、contact sheet、Windows + Word 核验和 CI。
-5. **破坏性切换**：删除旧渲染器、旧 Markdown 成稿模板和旧测试，重命名 Skill，重建生成产物并更新全部文档和样例。
+5. **破坏性切换**：删除旧渲染器、旧 Markdown 成稿质检器、旧 Markdown 成稿模板和旧测试，重命名 Skill，生成自包含运行时 Skill 包，重建生成产物并更新全部文档和样例。
 
 开发分支在前四个切片期间可以暂时保留旧代码用于对照，但任何阶段都不得新增对旧接口的依赖；第五个切片完成后的最终树中不保留兼容入口或双轨运行模式。
