@@ -12,11 +12,13 @@ import sys
 import tempfile
 from typing import BinaryIO, Iterator, Sequence, TextIO
 
+from .adapter import OfficeCliAdapter
+from .compatibility import CompatibilityError, create_officecli_adapter
 from .models import DocumentModel, ModelError
 from .planner import plan_document
 from .profiles import ExportProfile, ProfileError, load_export_profile
 from .qa import QaReport, run_qa
-from .runner import OfficeCliError, OfficeCliRunner, locate_officecli
+from .runner import OfficeCliError, OfficeCliProcess, locate_officecli
 from .templates import TemplateError, resolve_template
 
 
@@ -62,7 +64,7 @@ def transactional_output(output: Path) -> Iterator[Path]:
 
 
 def generate_document(
-    runner: OfficeCliRunner,
+    runner: OfficeCliAdapter,
     model: DocumentModel,
     profile: ExportProfile,
     output: Path,
@@ -104,8 +106,12 @@ def main(
         if bool(args.output) == bool(args.check_path):
             raise ModelError("必须且只能指定 --output 或 --check")
         executable = locate_officecli(args.officecli_bin)
-        runner = OfficeCliRunner(executable)
-        version = runner.check_version()
+        process = OfficeCliProcess(executable)
+        runner = create_officecli_adapter(
+            process,
+            REPO_ROOT / "assets" / "officecli-compatibility.toml",
+        )
+        version = runner.version
         if args.check_path:
             profile = load_export_profile(args.doc_type, REPO_ROOT)
             report = run_qa(runner, args.check_path, profile, visual=args.visual)
@@ -138,6 +144,7 @@ def main(
         return 0
     except (
         OfficeCliError,
+        CompatibilityError,
         ModelError,
         ProfileError,
         TemplateError,

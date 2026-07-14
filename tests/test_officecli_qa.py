@@ -5,7 +5,6 @@ from pathlib import Path
 
 import pytest
 
-from officecli_export import MIN_OFFICECLI_VERSION
 from officecli_export.profiles import load_export_profile
 from officecli_export.qa import QaConfigError, load_qa_policy, run_qa
 from officecli_export.runner import Completed
@@ -151,7 +150,7 @@ def test_qa_runs_officecli_checks_in_fixed_order(profile) -> None:
 def test_qa_policy_rejects_allow_rule_without_reason(tmp_path: Path) -> None:
     path = tmp_path / "invalid.toml"
     path.write_text(
-        'schema_version = 1\nofficecli_min_version = "1.0.135"\n'
+        'schema_version = 1\n'
         '[[allow]]\ncode = "some-rule"\npaths = ["/body/p[1]"]\nreason = ""\n',
         encoding="utf-8",
     )
@@ -160,8 +159,18 @@ def test_qa_policy_rejects_allow_rule_without_reason(tmp_path: Path) -> None:
         load_qa_policy(path)
 
 
-def test_qa_policy_minimum_version_matches_runtime() -> None:
+def test_qa_policy_contains_no_version_policy() -> None:
     policy = load_qa_policy()
-    expected = ".".join(str(part) for part in MIN_OFFICECLI_VERSION)
 
-    assert policy.officecli_min_version == expected
+    assert not hasattr(policy, "officecli_min_version")
+
+
+def test_qa_policy_rejects_reintroduced_version_key(tmp_path: Path) -> None:
+    path = tmp_path / "drift.toml"
+    path.write_text(
+        'schema_version = 1\nofficecli_min_version = "1.0.135"\n',
+        encoding="utf-8",
+    )
+
+    with pytest.raises(QaConfigError, match="未知字段.*officecli_min_version"):
+        load_qa_policy(path)

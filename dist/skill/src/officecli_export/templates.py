@@ -12,7 +12,9 @@ import tempfile
 import tomllib
 from typing import Mapping, Sequence
 
-from .runner import OfficeCliError, OfficeCliRunner, locate_officecli
+from .adapter import OfficeCliAdapter
+from .compatibility import CompatibilityError, create_officecli_adapter
+from .runner import OfficeCliError, OfficeCliProcess, locate_officecli
 
 
 TEMPLATE_KINDS = ("letter", "order", "minutes")
@@ -82,10 +84,10 @@ def resolve_template(kind: str, repo_root: Path | None = None) -> TemplateInfo:
     return item
 
 
-def rebuild_templates(runner: OfficeCliRunner, repo_root: Path | None = None) -> dict[str, TemplateInfo]:
+def rebuild_templates(runner: OfficeCliAdapter, repo_root: Path | None = None) -> dict[str, TemplateInfo]:
     directory = template_dir(repo_root)
     directory.mkdir(parents=True, exist_ok=True)
-    version = ".".join(str(part) for part in runner.check_version())
+    version = ".".join(str(part) for part in runner.version)
     entries: dict[str, TemplateInfo] = {}
     for kind in TEMPLATE_KINDS:
         batch_path = directory / f"{kind}.batch.json"
@@ -168,12 +170,24 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--officecli-bin", type=Path)
     args = parser.parse_args(argv)
     try:
-        runner = OfficeCliRunner(locate_officecli(args.officecli_bin))
+        root = Path(__file__).resolve().parents[2]
+        process = OfficeCliProcess(locate_officecli(args.officecli_bin))
+        runner = create_officecli_adapter(
+            process,
+            root / "assets" / "officecli-compatibility.toml",
+        )
         entries = rebuild_templates(runner)
         for kind, item in entries.items():
             print(f"[OK] {kind}: {item.docx_path} ({item.sha256})")
         return 0
-    except (OfficeCliError, TemplateError, OSError, ValueError, json.JSONDecodeError) as exc:
+    except (
+        CompatibilityError,
+        OfficeCliError,
+        TemplateError,
+        OSError,
+        ValueError,
+        json.JSONDecodeError,
+    ) as exc:
         print(f"[ERROR] {exc}")
         return 2
 

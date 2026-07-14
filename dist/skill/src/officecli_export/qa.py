@@ -9,8 +9,9 @@ import re
 import tomllib
 from typing import Mapping
 
+from .adapter import OfficeCliAdapter
 from .profiles import ExportProfile
-from .runner import OfficeCliError, OfficeCliRunner
+from .runner import OfficeCliError
 
 
 PLACEHOLDER_RE = re.compile(
@@ -35,7 +36,6 @@ class AllowedIssue:
 @dataclass(frozen=True)
 class QaPolicy:
     schema_version: int
-    officecli_min_version: str
     allow: tuple[AllowedIssue, ...]
 
     def match(self, code: str, path: str) -> AllowedIssue | None:
@@ -87,11 +87,11 @@ def load_qa_policy(path: Path | None = None) -> QaPolicy:
         raise QaConfigError(f"缺少 QA profile：{profile_path}")
     with profile_path.open("rb") as handle:
         raw = tomllib.load(handle)
+    unknown = sorted(set(raw) - {"schema_version", "allow"})
+    if unknown:
+        raise QaConfigError(f"QA profile 包含未知字段：{', '.join(unknown)}")
     if raw.get("schema_version") != 1:
         raise QaConfigError("QA profile schema_version 仅支持 1")
-    version = raw.get("officecli_min_version")
-    if not isinstance(version, str) or not re.fullmatch(r"\d+\.\d+\.\d+", version):
-        raise QaConfigError("QA profile officecli_min_version 必须是语义版本")
 
     rules: list[AllowedIssue] = []
     allow = raw.get("allow", [])
@@ -110,11 +110,11 @@ def load_qa_policy(path: Path | None = None) -> QaPolicy:
         if not isinstance(reason, str) or not reason.strip():
             raise QaConfigError(f"QA profile allow[{index}].reason 必须是非空字符串")
         rules.append(AllowedIssue(code, frozenset(paths), reason.strip()))
-    return QaPolicy(1, version, tuple(rules))
+    return QaPolicy(1, tuple(rules))
 
 
 def run_qa(
-    runner: OfficeCliRunner,
+    runner: OfficeCliAdapter,
     path: Path,
     profile: ExportProfile,
     visual: bool = False,
@@ -192,7 +192,7 @@ def _call(
 
 def _call_view(
     failures: list[QaIssue],
-    runner: OfficeCliRunner,
+    runner: OfficeCliAdapter,
     path: Path,
     mode: str,
     *extra: str,
@@ -205,7 +205,7 @@ def _call_view(
 
 
 def _call_query(
-    failures: list[QaIssue], runner: OfficeCliRunner, path: Path, selector: str
+    failures: list[QaIssue], runner: OfficeCliAdapter, path: Path, selector: str
 ) -> str | None:
     try:
         return runner.query(path, selector).stdout
