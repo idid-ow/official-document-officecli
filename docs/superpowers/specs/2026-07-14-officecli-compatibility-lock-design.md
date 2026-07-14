@@ -112,12 +112,44 @@ OfficeCLI 1.0.136 未经本项目验证；当前仅支持 1.0.135。请安装受
 3. 适配器契约测试固定每个语义操作的 argv、stdin 编码、环境变量和脱敏错误行为。
 4. CLI 事务测试证明不兼容版本不会改动既有输出，也不会留下临时 DOCX。
 5. 视觉入口测试证明 PowerShell 脚本不再直接拼接 OfficeCLI 命令。
-6. 分发同步测试证明锁文件和适配器随 `dist/skill` 一起发布。
-7. 使用本机 OfficeCLI `1.0.135` 运行真实生成、QA、outline、字段和 Word 原生截图集成测试。
+6. 文档测试证明 README 含单个完整的 `For Agent` 复制块，并覆盖依赖检查、宿主目录探测、权限确认、版本锁、自检和最终报告。
+7. 分发同步测试证明锁文件和适配器随 `dist/skill` 一起发布。
+8. 使用本机 OfficeCLI `1.0.135` 运行真实生成、QA、outline、字段和 Word 原生截图集成测试。
 
 ## 文档与升级流程
 
 README、根 Skill、离线适配器和分发 Skill 统一表述为“仅支持兼容锁中登记的版本”，不再使用“1.0.135 或更高版本”。
+
+README 面向普通用户组织内容，开头先说明项目用途、最终产物和最短使用路径，不要求用户先理解 schema、Python 模块或 OfficeCLI 命令。README 必须提供一个醒目的 `For Agent` 安装区，用户可以把其中整段自然语言指令直接复制给智能体，由智能体完成安装与验证。
+
+该复制块不是要求用户亲自执行的 shell 脚本，而是一条完整、宿主无关的智能体任务指令。它至少要求智能体：
+
+1. 从 `https://github.com/idid-ow/official-document-officecli` 获取项目，并先阅读根目录 `README.md` 与 `SKILL.md`；
+2. 检查 Python、OfficeCLI 可执行文件和 `assets/officecli-compatibility.toml` 中的精确版本锁；
+3. 将 `dist/skill` 安装到当前宿主实际使用的 Skill 目录，不假定固定的 Codex、Claude Code 或其他智能体路径；
+4. 不修改无关环境，不自动升级或降级用户已有的 OfficeCLI；需要管理员权限、修改 PATH 或安装系统依赖前，先说明影响并取得用户确认；
+5. 运行分发包自检、OfficeCLI 版本检查和最小 DOCX 生成／QA 验证；
+6. 最后报告 OfficeCLI 版本、可执行文件位置、Skill 安装目录和样例文件位置；
+7. 遇到未锁定版本时停止，不得绕过兼容锁。
+
+README 中的安装指令采用以下用户体验：
+
+```text
+For Agent：复制下面整段发给你的智能体
+
+请帮我安装并验证 official-document-officecli：
+https://github.com/idid-ow/official-document-officecli
+
+先阅读仓库 README.md 和 SKILL.md，再按项目说明检查依赖、精确版本锁并把
+dist/skill 安装到你当前宿主实际使用的 Skill 目录。不要修改无关环境；如需管理员
+权限、修改 PATH 或安装／更换 OfficeCLI，先说明具体影响并向我确认。安装后运行项目
+自检和最小 DOCX 生成测试，最后告诉我 OfficeCLI 版本、可执行文件位置、Skill 安装
+目录以及测试文件位置。不得绕过项目的 OfficeCLI 兼容锁。
+```
+
+实际 README 可以在不改变这些约束的前提下优化措辞，但必须保持为单个、完整、可复制的代码块。其后再提供安装完成后的自然语言使用示例，例如“帮我生成一份《关于购买圆珠笔的请示》，按示例数据，保存到桌面”。
+
+根 `SKILL.md` 和 `dist/skill/SKILL.md` 面向智能体说明运行阶段的固定流程：读取文种规则、在内存中形成 schema、通过适配器生成 DOCX、运行结构 QA、执行 Word 原生视觉核验、仅交付最终 DOCX。Skill 不重复安装教程，只从 README 的 `For Agent` 区接收已经完成的安装结果，并在运行时再次执行版本锁检查。
 
 以后升级 OfficeCLI 时遵循：
 
