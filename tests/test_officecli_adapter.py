@@ -1,9 +1,9 @@
-"""OfficeCLI 1.0.135 语义适配器契约测试。"""
+"""OfficeCLI V1 语义适配器契约测试。"""
 
 import json
 from pathlib import Path
 
-from officecli_export.adapter import OfficeCliAdapterV1_0_135
+from officecli_export.adapter import OfficeCliAdapterV1
 from officecli_export.runner import Completed
 
 
@@ -22,9 +22,16 @@ class FakeProcess:
         return Completed('{"success":true}', "")
 
 
-def adapter() -> tuple[OfficeCliAdapterV1_0_135, FakeProcess]:
+def adapter() -> tuple[OfficeCliAdapterV1, FakeProcess]:
     process = FakeProcess()
-    return OfficeCliAdapterV1_0_135(process, (1, 0, 135)), process
+    return OfficeCliAdapterV1(process, (1, 0, 136), (1, 0, 135)), process
+
+
+def test_v1_preserves_actual_and_recommended_versions() -> None:
+    client, _ = adapter()
+
+    assert client.version == (1, 0, 136)
+    assert client.recommended_version == (1, 0, 135)
 
 
 def test_v1_mutation_commands_use_locked_argv() -> None:

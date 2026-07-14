@@ -11,6 +11,7 @@ from .runner import Completed, OfficeCliProcess
 
 class OfficeCliAdapter(Protocol):
     version: tuple[int, int, int]
+    recommended_version: tuple[int, int, int]
 
     def create(self, path: Path, locale: str = "zh-CN") -> Completed: ...
     def open(self, path: Path) -> Completed: ...
@@ -24,12 +25,18 @@ class OfficeCliAdapter(Protocol):
     def render_html(self, path: Path, output: Path) -> Completed: ...
 
 
-class OfficeCliAdapterV1_0_135:
-    """OfficeCLI 1.0.135 的完整命令与传输契约。"""
+class OfficeCliAdapterV1:
+    """项目当前使用的 OfficeCLI V1 命令与传输契约。"""
 
-    def __init__(self, process: OfficeCliProcess, version: tuple[int, int, int]) -> None:
+    def __init__(
+        self,
+        process: OfficeCliProcess,
+        version: tuple[int, int, int],
+        recommended_version: tuple[int, int, int],
+    ) -> None:
         self.process = process
         self.version = version
+        self.recommended_version = recommended_version
 
     def create(self, path: Path, locale: str = "zh-CN") -> Completed:
         return self.process.run(["create", str(path), "--locale", locale, "--json"])
