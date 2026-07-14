@@ -103,7 +103,7 @@ python -m src.officecli_export --check 成稿.docx --doc-type 通知
 
 该入口取代旧的 Markdown 章节检查脚本，并复用同一套 OfficeCLI 结构、内容、Schema 和视觉 QA；不得要求先导出或保存 Markdown 成稿。
 
-标准输入中的 JSON 由 Skill 在运行时生成。CLI 读取后保存在内存中；规划器生成的 batch JSON 通过 OfficeCLI 标准输入传递，不写入磁盘。运行时唯一包含业务内容的临时产物是目标目录中的临时 DOCX。
+标准输入中的 JSON 由 Skill 在运行时生成。CLI 读取后保存在内存中；规划器生成的 batch JSON 通过 OfficeCLI 标准输入传递，不写入磁盘。正常生成阶段唯一包含业务内容的临时产物是目标目录中的临时 DOCX。显式视觉核验可在系统临时目录生成 HTML 或截图诊断产物，但必须在 agent/人工检查后清理，且不得作为正式交付物保留。
 
 所有外部进程必须使用 `subprocess` 参数数组和 `shell=False`，batch 内容通过 `input=` 传入。不得把用户正文、标题、路径或字段拼进 shell 命令字符串，避免引号、美元符号、换行和恶意内容造成命令注入或内容损坏。
 
@@ -187,7 +187,7 @@ OfficeCLI 通用 Word Skill 中面向商务报告的 11–12 pt 默认值不适�
 
 标题均衡断行、印章区容纳、版记贴底、附件换页和横排表格不能只依赖字符高度估算。规划器先按规则设置结构和分页提示，再使用 OfficeCLI 结果进行验证。
 
-Windows 环境优先通过 OfficeCLI 调用真实 Word 生成整份 contact sheet；发现问题后定位到单页高分辨率截图。没有 Word 时使用 OfficeCLI HTML 渲染作为结构性视觉检查，并在报告中标注未完成真实 Word 分页验证。跨平台 CI 不做像素级截图比较，避免字体和渲染器差异导致脆弱测试；视觉基准用于结构、页数、异常空白和明显溢出判断，最终精细版式由 Windows + Word 核验。
+Windows 环境优先通过 OfficeCLI 调用真实 Word 生成整份 contact sheet；发现问题后定位到单页高分辨率截图。没有 Word 时使用 OfficeCLI HTML 渲染作为结构性视觉检查，并在报告中标注未完成真实 Word 分页验证。视觉诊断统一写入系统临时目录或用户显式指定的核验目录，检查完成即清理；最终交付目录只保留 DOCX。跨平台 CI 不做像素级截图比较，避免字体和渲染器差异导致脆弱测试；视觉基准用于结构、页数、异常空白和明显溢出判断，最终精细版式由 Windows + Word 核验。
 
 ## 9. 事务与错误处理
 
