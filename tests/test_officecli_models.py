@@ -56,3 +56,11 @@ def test_special_fields_are_restricted_by_doc_type(tmp_path: Path) -> None:
     payload["special"] = {"order_number": "第1号"}
     with pytest.raises(ModelError, match="notice 不接受 special 字段"):
         DocumentModel.from_mapping(payload, base_dir=tmp_path)
+
+
+def test_secrecy_period_requires_secrecy_level(tmp_path: Path) -> None:
+    payload = valid_notice_payload()
+    payload["header"] = {"secrecy_period": "10年"}
+
+    with pytest.raises(ModelError, match="保密期限不得脱离密级"):
+        DocumentModel.from_mapping(payload, base_dir=tmp_path)

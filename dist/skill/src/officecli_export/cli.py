@@ -14,7 +14,7 @@ from typing import BinaryIO, Iterator, Sequence, TextIO
 
 from .models import DocumentModel, ModelError
 from .planner import plan_document
-from .profiles import ProfileError, load_export_profile
+from .profiles import ExportProfile, ProfileError, load_export_profile
 from .qa import QaReport, run_qa
 from .runner import OfficeCliError, OfficeCliRunner, locate_officecli
 from .templates import TemplateError, resolve_template
@@ -64,12 +64,11 @@ def transactional_output(output: Path) -> Iterator[Path]:
 def generate_document(
     runner: OfficeCliRunner,
     model: DocumentModel,
-    profile_name: str,
+    profile: ExportProfile,
     output: Path,
     *,
     visual: bool,
 ) -> QaReport:
-    profile = load_export_profile(profile_name, REPO_ROOT)
     if model.doc_type != profile.doc_type:
         raise ModelError(f"stdin 文种 {model.doc_type} 与 --doc-type {profile.doc_type} 不一致")
     with transactional_output(output) as temp_docx:
@@ -107,17 +106,23 @@ def main(
         executable = locate_officecli(args.officecli_bin)
         runner = OfficeCliRunner(executable)
         version = runner.check_version()
-        profile = load_export_profile(args.doc_type, REPO_ROOT)
         if args.check_path:
+            profile = load_export_profile(args.doc_type, REPO_ROOT)
             report = run_qa(runner, args.check_path, profile, visual=args.visual)
             report.require_pass()
             delivered = args.check_path
         else:
             model = DocumentModel.from_mapping(read_json_input(input_stream), args.base_dir)
+            profile = load_export_profile(
+                args.doc_type,
+                REPO_ROOT,
+                font_profile=model.font_profile,
+                layout_profile=model.layout_profile,
+            )
             report = generate_document(
                 runner,
                 model,
-                args.doc_type,
+                profile,
                 args.output,
                 visual=args.visual,
             )

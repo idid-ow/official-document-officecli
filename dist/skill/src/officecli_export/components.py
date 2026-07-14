@@ -10,6 +10,7 @@ from typing import Mapping
 Operation = dict[str, object]
 
 STYLE_IDS = {
+    "meta": "OfficialMeta",
     "header": "OfficialHeader",
     "doc_number": "OfficialDocNumber",
     "title": "OfficialTitle",
@@ -77,10 +78,13 @@ class PlanBuilder:
 def style_operations(
     fonts: Mapping[str, str],
     sizes: Mapping[str, int],
-    line_spacing_twips: int,
+    body_line_spacing_twips: int,
+    title_line_spacing_twips: int,
 ) -> list[Operation]:
-    line_spacing = f"{line_spacing_twips / 20:g}pt"
+    body_line_spacing = f"{body_line_spacing_twips / 20:g}pt"
+    title_line_spacing = f"{title_line_spacing_twips / 20:g}pt"
     definitions = (
+        (STYLE_IDS["meta"], "公文标识", fonts["body"], sizes["body"], "left", None),
         (STYLE_IDS["header"], "公文版头", fonts["header"], sizes["header"], "center", None),
         (STYLE_IDS["doc_number"], "发文字号", fonts["body"], sizes["body"], "center", None),
         (STYLE_IDS["title"], "公文标题", fonts["title"], sizes["title"], "center", 0),
@@ -105,7 +109,9 @@ def style_operations(
             "font.cs": font,
             "size": f"{size}pt",
             "align": align,
-            "lineSpacing": line_spacing,
+            "lineSpacing": (
+                title_line_spacing if style_id == STYLE_IDS["title"] else body_line_spacing
+            ),
             "lineRule": "exact",
             "snapToGrid": True,
         }

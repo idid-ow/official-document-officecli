@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from officecli_export import MIN_OFFICECLI_VERSION
 from officecli_export.profiles import load_export_profile
 from officecli_export.qa import QaConfigError, load_qa_policy, run_qa
 from officecli_export.runner import Completed
@@ -23,6 +24,7 @@ class FakeRunner:
         ]
         self.style_counts = {"OfficialTitle": 1, "OfficialBody": 1}
         self.page_fields = 2
+        self.issues_payload: object | None = None
         self.calls: list[str] = []
 
     def validate(self, path: Path) -> Completed:
@@ -36,7 +38,9 @@ class FakeRunner:
         elif mode == "text":
             payload = {"data": {"elements": [{"text": self.text}]}}
         elif mode == "issues":
-            payload = {"data": {"count": len(self.issues), "issues": self.issues}}
+            payload = self.issues_payload or {
+                "data": {"count": len(self.issues), "issues": self.issues}
+            }
         else:
             raise AssertionError(mode)
         return Completed(json.dumps(payload, ensure_ascii=False), "")
@@ -78,6 +82,17 @@ def test_unknown_officecli_issue_fails_closed(profile) -> None:
 
     assert report.passed is False
     assert {issue.code for issue in report.failures} == {"officecli.issue.new-unknown-rule"}
+
+
+def test_malformed_officecli_issues_response_fails_closed(profile) -> None:
+    runner = FakeRunner()
+    runner.issues_payload = {"data": {"count": 0}}
+
+    report = run_qa(runner, Path("sample.docx"), profile, visual=False)
+
+    assert {issue.code for issue in report.failures} == {
+        "officecli.issue.invalid-issues-response"
+    }
 
 
 def test_allowlisted_issue_requires_matching_code_and_path(profile) -> None:
@@ -143,3 +158,10 @@ def test_qa_policy_rejects_allow_rule_without_reason(tmp_path: Path) -> None:
 
     with pytest.raises(QaConfigError, match="reason"):
         load_qa_policy(path)
+
+
+def test_qa_policy_minimum_version_matches_runtime() -> None:
+    policy = load_qa_policy()
+    expected = ".".join(str(part) for part in MIN_OFFICECLI_VERSION)
+
+    assert policy.officecli_min_version == expected

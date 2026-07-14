@@ -142,7 +142,10 @@ def _build_header(raw: Mapping[str, object]) -> Header:
         "signer",
     }
     _reject_unknown(raw, fields, "header")
-    return Header(**{field: _optional_string(raw, field, "header") for field in fields})
+    values = {field: _optional_string(raw, field, "header") for field in fields}
+    if values["secrecy_period"] and not values["secrecy"]:
+        raise ModelError("保密期限不得脱离密级单独使用")
+    return Header(**values)
 
 
 def _build_body_block(value: object, base_dir: Path) -> BodyBlock:

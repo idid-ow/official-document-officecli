@@ -25,11 +25,21 @@ class ExportProfile:
     missing_font_policy: str
 
 
-def load_export_profile(raw_doc_type: str, repo_root: Path | None = None) -> ExportProfile:
+def load_export_profile(
+    raw_doc_type: str,
+    repo_root: Path | None = None,
+    *,
+    font_profile: str | None = None,
+    layout_profile: str | None = None,
+) -> ExportProfile:
     root = repo_root or Path(__file__).resolve().parents[2]
     doc_meta = _resolve_doc_type(raw_doc_type, root / "prompts" / "doc-types")
-    font_id = _required_string(doc_meta, "font_profile")
-    layout_id = _required_string(doc_meta, "layout_profile")
+    font_id = font_profile if font_profile is not None else _required_string(doc_meta, "font_profile")
+    layout_id = (
+        layout_profile if layout_profile is not None else _required_string(doc_meta, "layout_profile")
+    )
+    if not font_id.strip() or not layout_id.strip():
+        raise ProfileError("显式 profile 不得为空")
     font_raw = _load_toml(root / "prompts" / "font-profiles" / f"{font_id}.toml")
     layout_raw = _load_toml(root / "prompts" / "layout-profiles" / f"{layout_id}.toml")
     catalog = _load_toml(root / "assets" / "fonts" / "catalog.toml").get("families", {})

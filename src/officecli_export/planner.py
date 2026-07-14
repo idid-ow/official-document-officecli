@@ -37,7 +37,12 @@ def plan_document(model: DocumentModel, profile: ExportProfile) -> list[Operatio
         }
     )
     builder.operations.extend(
-        style_operations(profile.fonts, profile.sizes, layout["body_line_spacing_twips"])
+        style_operations(
+            profile.fonts,
+            profile.sizes,
+            layout["body_line_spacing_twips"],
+            layout["title_line_spacing_twips"],
+        )
     )
     _add_header(builder, model, layout)
     _add_special_before_title(builder, model)
@@ -114,6 +119,15 @@ def _add_special_before_closing(builder: PlanBuilder, model: DocumentModel) -> N
 
 def _add_header(builder: PlanBuilder, model: DocumentModel, layout: dict[str, int] | object) -> None:
     layout_values = layout if isinstance(layout, dict) else dict(layout)
+    if model.header.copy_number:
+        builder.add_paragraph(model.header.copy_number, STYLE_IDS["meta"])
+    if model.header.secrecy:
+        secrecy = model.header.secrecy
+        if model.header.secrecy_period:
+            secrecy = f"{secrecy}★{model.header.secrecy_period}"
+        builder.add_paragraph(secrecy, STYLE_IDS["meta"])
+    if model.header.urgency:
+        builder.add_paragraph(model.header.urgency, STYLE_IDS["meta"])
     if model.header.agency:
         builder.add_paragraph(
             model.header.agency,
@@ -133,6 +147,12 @@ def _add_header(builder: PlanBuilder, model: DocumentModel, layout: dict[str, in
                 "path": path,
                 "props": {"pbdr.bottom": "single;6;FF0000;0"},
             }
+        )
+    if model.header.signer:
+        builder.add_paragraph(
+            f"签发人：{model.header.signer}",
+            STYLE_IDS["meta"],
+            align="right",
         )
 
 
@@ -180,6 +200,8 @@ def _add_closing(builder: PlanBuilder, model: DocumentModel, space_before: int) 
             STYLE_IDS["closing"],
             spaceBefore=space_before,
         )
+    if model.closing.seal == "pending":
+        builder.add_paragraph("（印章待加盖）", STYLE_IDS["closing"])
     if model.closing.date:
         builder.add_paragraph(model.closing.date, STYLE_IDS["closing"])
     if model.closing.note:

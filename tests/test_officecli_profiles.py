@@ -29,3 +29,23 @@ def test_special_doc_types_route_to_templates() -> None:
 def test_unknown_doc_type_fails() -> None:
     with pytest.raises(ProfileError, match="未识别文种"):
         load_export_profile("不存在文种", REPO_ROOT)
+
+
+def test_explicit_font_and_layout_profile_overrides_are_applied() -> None:
+    profile = load_export_profile(
+        "通知",
+        REPO_ROOT,
+        font_profile="internal-readable",
+        layout_profile="internal-readable",
+    )
+
+    assert profile.font_profile == "internal-readable"
+    assert profile.layout_profile == "internal-readable"
+    assert profile.fonts["title"] == "黑体"
+    assert profile.layout["body_line_spacing_twips"] == 600
+    assert profile.missing_font_policy == "warn"
+
+
+def test_unknown_explicit_profile_fails_before_document_creation() -> None:
+    with pytest.raises(ProfileError, match="缺少 profile 文件"):
+        load_export_profile("通知", REPO_ROOT, font_profile="missing-font-profile")

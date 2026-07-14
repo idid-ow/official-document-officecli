@@ -83,3 +83,41 @@ def test_text_extraction_ignores_semantic_paths() -> None:
     text = _extract_text(raw)
     assert text == "正文内容"
     assert PLACEHOLDER_RE.search(text) is None
+
+
+def test_main_applies_model_profile_overrides(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    raw = json.loads(NOTICE.read_text(encoding="utf-8"))
+    raw["font_profile"] = "internal-readable"
+    raw["layout_profile"] = "internal-readable"
+    captured: dict[str, object] = {}
+
+    class FakeRunner:
+        def __init__(self, executable: Path) -> None:
+            captured["executable"] = executable
+
+        def check_version(self) -> tuple[int, int, int]:
+            return (1, 0, 135)
+
+    def fake_generate(runner, model, profile, output, *, visual):
+        captured["profile"] = profile
+        output.write_bytes(b"docx")
+        return QaReport((), ())
+
+    monkeypatch.setattr(cli, "locate_officecli", lambda *args: Path("officecli"))
+    monkeypatch.setattr(cli, "OfficeCliRunner", FakeRunner)
+    monkeypatch.setattr(cli, "generate_document", fake_generate)
+    output = tmp_path / "成稿.docx"
+
+    result = cli.main(
+        ["--doc-type", "通知", "--output", str(output)],
+        stdin=BytesIO(json.dumps(raw, ensure_ascii=False).encode("utf-8")),
+        stdout=StringIO(),
+        stderr=StringIO(),
+    )
+
+    assert result == 0
+    profile = captured["profile"]
+    assert profile.font_profile == "internal-readable"
+    assert profile.layout_profile == "internal-readable"

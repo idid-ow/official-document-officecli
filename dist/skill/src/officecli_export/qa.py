@@ -229,8 +229,10 @@ def _outline_counts(raw: str) -> tuple[int, list[object]]:
 
 def _extract_officecli_issues(raw: str) -> list[tuple[str, str, str]]:
     payload = _json_mapping(raw)
-    data = payload.get("data", {})
-    issues = data.get("issues", []) if isinstance(data, Mapping) else []
+    data = payload.get("data")
+    if not isinstance(data, Mapping) or "issues" not in data:
+        return [("invalid-issues-response", "OfficeCLI issues 响应缺少 issues 数组", "")]
+    issues = data.get("issues")
     if not isinstance(issues, list):
         return [("invalid-issues-response", "OfficeCLI issues 响应不是数组", "")]
     result: list[tuple[str, str, str]] = []
