@@ -1,4 +1,4 @@
-"""OfficeCLI 精确版本锁的加载与兼容适配器选择。"""
+"""OfficeCLI 推荐版本策略的加载与兼容适配器选择。"""
 
 from __future__ import annotations
 
@@ -6,29 +6,27 @@ from dataclasses import dataclass
 from pathlib import Path
 import re
 import tomllib
-from types import MappingProxyType
-from typing import Mapping, Set
+from typing import Set
 
-from .adapter import OfficeCliAdapter, OfficeCliAdapterV1_0_135
+from .adapter import OfficeCliAdapter, OfficeCliAdapterV1
 from .runner import OfficeCliProcess
 
 
 VERSION_RE = re.compile(r"(?P<major>\d+)\.(?P<minor>\d+)\.(?P<patch>\d+)")
+POLICY_FIELDS = {"schema_version", "recommended_version", "adapter"}
 
 
 class CompatibilityError(ValueError):
-    """兼容锁缺失、无效或没有登记当前 OfficeCLI 版本。"""
+    """OfficeCLI 推荐版本策略缺失或无效。"""
 
 
 @dataclass(frozen=True)
-class CompatibilityLock:
-    adapters: Mapping[tuple[int, int, int], str]
-
-    def supported_text(self) -> str:
-        return "、".join(".".join(map(str, value)) for value in sorted(self.adapters))
+class OfficeCliPolicy:
+    recommended_version: tuple[int, int, int]
+    adapter: str
 
 
-ADAPTERS = {"v1_0_135": OfficeCliAdapterV1_0_135}
+ADAPTERS = {"v1": OfficeCliAdapterV1}
 
 
 def parse_version(value: str) -> tuple[int, int, int]:
@@ -38,46 +36,40 @@ def parse_version(value: str) -> tuple[int, int, int]:
     return tuple(int(match.group(name)) for name in ("major", "minor", "patch"))
 
 
-def load_compatibility_lock(path: Path, registered_adapters: Set[str]) -> CompatibilityLock:
+def load_officecli_policy(path: Path, registered_adapters: Set[str]) -> OfficeCliPolicy:
     if not path.is_file():
-        raise CompatibilityError(f"缺少 OfficeCLI 兼容锁：{path}")
+        raise CompatibilityError(f"缺少 OfficeCLI 推荐版本策略：{path}")
     with path.open("rb") as handle:
         raw = tomllib.load(handle)
-    if raw.get("schema_version") != 1:
-        raise CompatibilityError("OfficeCLI 兼容锁 schema_version 仅支持 1")
-    versions = raw.get("versions")
-    if not isinstance(versions, list) or not versions:
-        raise CompatibilityError("OfficeCLI 兼容锁 versions 必须是非空数组")
 
-    adapters: dict[tuple[int, int, int], str] = {}
-    for index, item in enumerate(versions):
-        if not isinstance(item, dict):
-            raise CompatibilityError(f"OfficeCLI 兼容锁 versions[{index}] 必须是对象")
-        version_text = item.get("version")
-        adapter = item.get("adapter")
-        if not isinstance(version_text, str):
-            raise CompatibilityError(f"OfficeCLI 兼容锁 versions[{index}].version 必须是字符串")
-        if not isinstance(adapter, str) or not adapter:
-            raise CompatibilityError(f"OfficeCLI 兼容锁 versions[{index}].adapter 必须是非空字符串")
-        if adapter not in registered_adapters:
-            raise CompatibilityError(f"OfficeCLI 兼容锁引用未注册适配器：{adapter}")
-        version = parse_version(version_text)
-        if version in adapters:
-            raise CompatibilityError(f"OfficeCLI 兼容锁包含重复版本：{version_text}")
-        adapters[version] = adapter
-    return CompatibilityLock(MappingProxyType(adapters))
+    unknown = set(raw) - POLICY_FIELDS
+    if unknown:
+        raise CompatibilityError(f"OfficeCLI 推荐版本策略包含未知字段：{', '.join(sorted(unknown))}")
+    if raw.get("schema_version") != 1:
+        raise CompatibilityError("OfficeCLI 推荐版本策略 schema_version 仅支持 1")
+
+    version_text = raw.get("recommended_version")
+    if not isinstance(version_text, str):
+        raise CompatibilityError("OfficeCLI 推荐版本策略 recommended_version 必须是字符串")
+    try:
+        recommended_version = parse_version(version_text)
+    except CompatibilityError as error:
+        raise CompatibilityError(
+            f"OfficeCLI 推荐版本策略 recommended_version 无效：{version_text!r}"
+        ) from error
+
+    adapter = raw.get("adapter")
+    if not isinstance(adapter, str) or not adapter:
+        raise CompatibilityError("OfficeCLI 推荐版本策略 adapter 必须是非空字符串")
+    if adapter not in registered_adapters:
+        raise CompatibilityError(f"OfficeCLI 推荐版本策略引用未注册适配器：{adapter}")
+
+    return OfficeCliPolicy(recommended_version, adapter)
 
 
 def create_officecli_adapter(
-    process: OfficeCliProcess, lock_path: Path
+    process: OfficeCliProcess, policy_path: Path
 ) -> OfficeCliAdapter:
-    lock = load_compatibility_lock(lock_path, set(ADAPTERS))
+    policy = load_officecli_policy(policy_path, set(ADAPTERS))
     version = process.version()
-    adapter_name = lock.adapters.get(version)
-    if adapter_name is None:
-        actual = ".".join(map(str, version))
-        raise CompatibilityError(
-            f"OfficeCLI {actual} 未经本项目验证；当前仅支持 {lock.supported_text()}。"
-            "请安装受支持版本，或先为新版本增加适配器和契约测试。"
-        )
-    return ADAPTERS[adapter_name](process, version)
+    return ADAPTERS[policy.adapter](process, version, policy.recommended_version)

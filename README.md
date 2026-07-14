@@ -17,9 +17,10 @@
 https://github.com/idid-ow/official-document-officecli
 
 先阅读仓库 README.md 和 SKILL.md，再按项目说明检查 Python、OfficeCLI 可执行文件和
-assets/officecli-compatibility.toml 中的精确兼容锁。获取项目后，将 dist/skill 完整安装
+assets/officecli-policy.toml 中的推荐版本策略。获取项目后，将 dist/skill 完整安装
 到你当前宿主实际使用的 Skill 目录，不要假定固定的 Codex、Claude Code 或其他智能体
-目录，也不要修改无关环境或绕过兼容锁。
+目录，也不要修改无关环境。运行时先使用当前已安装的 OfficeCLI；如果项目明确报告
+OfficeCLI 命令或响应接口不兼容，请说明推荐版本 `1.0.135`，并在切换版本前向我确认。
 
 如果需要管理员权限、修改 PATH、安装系统依赖或者安装／升级／降级 OfficeCLI，请先说明
 具体影响并向我确认。安装后运行项目自检、OfficeCLI 版本检查和最小 DOCX 生成测试。
@@ -38,13 +39,13 @@ assets/officecli-compatibility.toml 中的精确兼容锁。获取项目后，�
 - 使用 Microsoft Word 原生渲染检查真实分页；HTML 仅用于失败诊断。
 - 函、命令（令）和纪要使用经过校验的 OfficeCLI 模板。
 
-## 依赖与版本锁
+## 依赖与推荐版本策略
 
 - Python 3.11 或更高版本。
 - [OfficeCLI](https://officecli.ai/)。
 - 需要真实分页检查时，Windows 上需安装 Microsoft Word。
 
-项目不接受“最低版本以上都兼容”的假设。受支持的 OfficeCLI 精确版本记录在 [`assets/officecli-compatibility.toml`](./assets/officecli-compatibility.toml)，当前锁定为 `1.0.135`。未登记版本会在读取生成输入和创建临时 DOCX 前停止。
+项目会先使用当前已安装的 OfficeCLI，不会仅因版本号不同而拒绝运行。[`assets/officecli-policy.toml`](./assets/officecli-policy.toml) 记录当前命令契约和推荐版本 `1.0.135`；只有 OfficeCLI 命令执行失败或响应结构不符合契约时，错误信息才会建议切换到该推荐版本。文档结构、字段、事实或内容 QA 失败不会触发版本建议。
 
 项目不会自动安装、升级或降级 OfficeCLI，也不会修改 PATH、系统字体或 Microsoft Office 设置。运行时按以下顺序定位可执行文件：
 
@@ -58,7 +59,7 @@ assets/officecli-compatibility.toml 中的精确兼容锁。获取项目后，�
 安装后的智能体应按照根目录 [`SKILL.md`](./SKILL.md) 或自包含包 [`dist/skill/SKILL.md`](./dist/skill/SKILL.md) 工作：
 
 1. 读取事实边界、文种路由和目标文种规则；
-2. 执行 OfficeCLI 精确版本锁检查；
+2. 检查 OfficeCLI 可执行文件与 `assets/officecli-policy.toml`，先使用当前已安装版本；
 3. 在内存中形成 schema v1，不保存中间成稿；
 4. 通过 `python -m src.officecli_export` 生成 DOCX；
 5. 运行结构 QA 和 Word 原生视觉核验；
@@ -115,7 +116,7 @@ python -m src.officecli_export --check .\成稿.docx --doc-type 通知 --json
 powershell -ExecutionPolicy Bypass -File .\scripts\verify_officecli_visual.ps1 -File .\成稿.docx
 ```
 
-视觉脚本也经过同一版本锁和适配器，不会直接调用未知版本的 OfficeCLI 命令。只有 `visual_backend=word` 表示真实 Word 分页核验成功。
+视觉脚本也经过同一兼容适配器。若截图或 HTML 诊断命令发生接口错误，会保留推荐版本提示；只有 `visual_backend=word` 表示真实 Word 分页核验成功。
 
 ### schema v1 要点
 
@@ -136,14 +137,14 @@ python src/scripts/build_all.py --check
 python -m pytest -q
 ```
 
-OfficeCLI 模板位于 `assets/officecli-templates/`。升级 OfficeCLI 时必须先增加或验证对应适配器、运行契约测试和真实 DOCX 集成测试，再把精确版本加入兼容锁。
+OfficeCLI 模板位于 `assets/officecli-templates/`。验证新版本时应运行契约测试和真实 DOCX 集成测试；若接口确有变化，应先更新适配器，不应通过版本号直接假定兼容。调整推荐版本前需完成全量验证。
 
 ## 项目结构
 
 ```text
 prompts/                              写作规则、文种、字体和版式主源
 src/officecli_export/                 schema、兼容层、生成与 QA 运行时
-assets/officecli-compatibility.toml   OfficeCLI 精确版本锁
+assets/officecli-policy.toml          OfficeCLI 契约与推荐版本策略
 assets/officecli-templates/           特殊文种模板及完整性清单
 scripts/verify_officecli_visual.ps1   Word 原生分页核验入口
 skills/                               手写薄路由 Skill

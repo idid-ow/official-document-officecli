@@ -70,7 +70,7 @@ def _runtime_resources() -> list[pathlib.Path]:
     resources = [path for pattern in patterns for path in REPO_ROOT.glob(pattern) if path.is_file()]
     resources.extend(
         [
-            REPO_ROOT / "assets" / "officecli-compatibility.toml",
+            REPO_ROOT / "assets" / "officecli-policy.toml",
             REPO_ROOT / "assets" / "fonts" / "catalog.toml",
             REPO_ROOT / "prompts" / "core" / "fallback-template.md",
             REPO_ROOT / "scripts" / "verify_officecli_visual.ps1",

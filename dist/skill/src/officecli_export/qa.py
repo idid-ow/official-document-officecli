@@ -9,7 +9,7 @@ import re
 import tomllib
 from typing import Mapping
 
-from .adapter import OfficeCliAdapter
+from .adapter import OfficeCliAdapter, OfficeCliContractError, contract_error
 from .profiles import ExportProfile
 from .runner import OfficeCliError
 
@@ -146,7 +146,7 @@ def run_qa(
             failures.append(QaIssue("content.escape", "检测到字面转义字符"))
 
     if issues_result is not None:
-        for code, message, issue_path in _extract_officecli_issues(issues_result):
+        for code, message, issue_path in _extract_officecli_issues(issues_result, runner):
             allowed = policy.match(code, issue_path)
             if allowed is None:
                 failures.append(QaIssue(f"officecli.issue.{code}", message, issue_path or None))
@@ -161,10 +161,10 @@ def run_qa(
 
     for style_id in REQUIRED_STYLES:
         result = _call_query(failures, runner, path, f"style[id={style_id}]")
-        if result is not None and _result_count(result) < 1:
+        if result is not None and _result_count(result, runner) < 1:
             failures.append(QaIssue(f"style.{style_id}", f"缺少命名样式 {style_id}"))
     fields = _call_query(failures, runner, path, "field[fieldType=page]")
-    if fields is not None and _result_count(fields) < 2:
+    if fields is not None and _result_count(fields, runner) < 2:
         failures.append(QaIssue("field.page", "缺少奇偶页 PAGE 字段"))
 
     if not validate_ok:
@@ -185,6 +185,8 @@ def _call(
     try:
         function(*args)  # type: ignore[operator]
         return True
+    except OfficeCliContractError:
+        raise
     except OfficeCliError:
         failures.append(QaIssue(code, message))
         return False
@@ -199,6 +201,8 @@ def _call_view(
 ) -> str | None:
     try:
         return runner.view(path, mode, *extra).stdout
+    except OfficeCliContractError:
+        raise
     except OfficeCliError:
         failures.append(QaIssue(f"officecli.view.{mode}", f"OfficeCLI view {mode} 失败"))
         return None
@@ -209,6 +213,8 @@ def _call_query(
 ) -> str | None:
     try:
         return runner.query(path, selector).stdout
+    except OfficeCliContractError:
+        raise
     except OfficeCliError:
         failures.append(QaIssue("officecli.query", f"OfficeCLI query 失败：{selector}"))
         return None
@@ -227,14 +233,16 @@ def _outline_counts(raw: str) -> tuple[int, list[object]]:
     )
 
 
-def _extract_officecli_issues(raw: str) -> list[tuple[str, str, str]]:
+def _extract_officecli_issues(
+    raw: str, runner: OfficeCliAdapter
+) -> list[tuple[str, str, str]]:
     payload = _json_mapping(raw)
     data = payload.get("data")
     if not isinstance(data, Mapping) or "issues" not in data:
-        return [("invalid-issues-response", "OfficeCLI issues 响应缺少 issues 数组", "")]
+        raise contract_error(runner.version, runner.recommended_version, "view issues 响应解析")
     issues = data.get("issues")
     if not isinstance(issues, list):
-        return [("invalid-issues-response", "OfficeCLI issues 响应不是数组", "")]
+        raise contract_error(runner.version, runner.recommended_version, "view issues 响应解析")
     result: list[tuple[str, str, str]] = []
     for value in issues:
         if not isinstance(value, Mapping):
@@ -284,7 +292,7 @@ def _walk_strings(value: object) -> list[str]:
     return []
 
 
-def _result_count(raw: str) -> int:
+def _result_count(raw: str, runner: OfficeCliAdapter) -> int:
     payload = _json_mapping(raw)
     data = payload.get("data", {})
     if isinstance(data, Mapping):
@@ -295,7 +303,7 @@ def _result_count(raw: str) -> int:
         matches = data.get("matches")
         if isinstance(matches, int) and not isinstance(matches, bool):
             return matches
-    return 0
+    raise contract_error(runner.version, runner.recommended_version, "query 响应解析")
 
 
 def _json_mapping(raw: str) -> Mapping[str, object]:

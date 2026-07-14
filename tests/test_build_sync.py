@@ -85,7 +85,10 @@ class BuildSyncTests(unittest.TestCase):
         required = (
             "https://github.com/idid-ow/official-document-officecli",
             "dist/skill",
-            "兼容锁",
+            "assets/officecli-policy.toml",
+            "当前已安装",
+            "推荐版本 `1.0.135`",
+            "接口",
             "管理员权限",
             "先说明",
             "生成测试",
@@ -96,16 +99,22 @@ class BuildSyncTests(unittest.TestCase):
         )
         for item in required:
             self.assertIn(item, text)
+        for forbidden in ("兼容锁", "仅支持", "未经本项目验证", "不得绕过"):
+            self.assertNotIn(forbidden, text)
 
-    def test_generated_skills_never_claim_open_ended_version_support(self) -> None:
+    def test_generated_skills_use_current_version_then_recommend_fallback(self) -> None:
         texts = (
             render_skill_markdown(load_profile("default"), load_doc_types()),
             render_skill_markdown_reference_mode(load_profile("default"), load_doc_types()),
         )
         for text in texts:
-            self.assertNotIn("1.0.135 或更高版本", text)
-            self.assertNotIn("1.0.135+", text)
-            self.assertIn("兼容锁", text)
+            self.assertIn("assets/officecli-policy.toml", text)
+            self.assertIn("当前已安装", text)
+            self.assertIn("推荐版本", text)
+            self.assertIn("1.0.135", text)
+            self.assertIn("确认", text)
+            for forbidden in ("兼容锁", "仅支持", "未经本项目验证", "不得绕过"):
+                self.assertNotIn(forbidden, text)
 
     def test_dist_skill_contains_runtime_and_resources(self) -> None:
         targets = build_targets(load_profile("default"), load_doc_types())
@@ -119,7 +128,9 @@ class BuildSyncTests(unittest.TestCase):
         self.assertIn("src/officecli_export/adapter.py", rels)
         self.assertIn("src/officecli_export/compatibility.py", rels)
         self.assertIn("src/officecli_export/visual.py", rels)
-        self.assertIn("assets/officecli-compatibility.toml", rels)
+        self.assertIn("assets/officecli-policy.toml", rels)
+        self.assertNotIn("assets/officecli-compatibility.toml", rels)
+        self.assertFalse((DIST_SKILL_DIR / "assets" / "officecli-compatibility.toml").exists())
         self.assertIn("prompts/doc-types/notice-通知/meta.toml", rels)
         self.assertIn("assets/officecli-templates/letter.docx", rels)
 
