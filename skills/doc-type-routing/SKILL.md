@@ -52,4 +52,4 @@ docs/references/document-types.md        # 各文种适用场景与边界说明�
 
 - 只做文种与方向判定，不生成正文；判定后交「公文写作」按对应 `spec.md` 起草。
 - 判据一律以 `prompts/core/workflow.md`、`prompts/core/drafting-thinking.md` 主源为准，本 skill 不复制规则。
-- 成稿后若要核对文种、结尾用语、章节是否齐全，转 `document-qa`（`src/scripts/check_sections.py`）。
+- 成稿后若要核对文种、结尾用语、结构与样式，转 `document-qa`，由 `src/officecli_export/qa.py` 编排 OfficeCLI 检查。

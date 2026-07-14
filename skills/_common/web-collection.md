@@ -33,4 +33,4 @@
 - 真实性优先：只汇总**检索到且有来源**的事实；研判性内容与建议要与已核实事实分段，并明示是判断而非新事实。
 - 写作规则一律以 `prompts/doc-types/<文种>/spec.md` 主源为准，skill 不复制规则。
 - 仅做信息汇总与成稿，不代表任何机关口径；涉密、内部或未公开信息不采集。
-- 需要校验成稿结构时，转 `document-qa` skill（`src/scripts/check_sections.py <type>`）。
+- 需要校验成稿结构与样式时，转 `document-qa` skill，使用 `python -m src.officecli_export --check <file.docx> --doc-type <type> --json`。

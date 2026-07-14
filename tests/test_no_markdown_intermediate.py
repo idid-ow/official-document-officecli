@@ -6,34 +6,23 @@ import subprocess
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 FORBIDDEN_PATHS = (
-    "src/docgen",
-    "src/scripts/generate_docx.py",
-    "src/scripts/check_sections.py",
+    "src/" + "docgen",
+    "src/scripts/" + "generate_" + "docx.py",
+    "src/scripts/" + "check_" + "sections.py",
     "src/renderers/docx.py",
     "src/renderers/validate.py",
-    "skills/docx-export",
+    "skills/" + "docx-export",
     "assets/templates",
 )
 FORBIDDEN_TEXT = (
-    "generate_docx.py",
-    "src/docgen",
-    "Markdown→DOCX",
-    "先形成结构正确的 Markdown 成稿",
-    "official-document-drafting",
+    "generate_" + "docx.py",
+    "src/" + "docgen",
+    "Markdown" + "→DOCX",
+    "Markdown " + "成稿",
+    "official-document-" + "drafting",
+    "skills/" + "docx-export",
+    "check_" + "sections",
 )
-PENDING_DOCUMENTATION = {
-    "README.md",
-    "AGENTS.md",
-    "CONTRIBUTING.md",
-    "SUPPORT.md",
-    "CLAUDE.md",
-    "skills/README.md",
-    "skills/document-qa/SKILL.md",
-    "skills/ministry-news-daily/SKILL.md",
-    "skills/policy-keyword-tracker/SKILL.md",
-    "src/adapters/offline/README.md",
-    "dist/README.md",
-}
 
 
 def test_old_entrypoints_are_absent() -> None:
@@ -64,8 +53,6 @@ def test_tracked_runtime_text_does_not_reference_old_pipeline() -> None:
     for rel in tracked:
         path = REPO_ROOT / rel
         if rel.startswith("docs/superpowers/") or rel == "tests/test_no_markdown_intermediate.py":
-            continue
-        if rel in PENDING_DOCUMENTATION or rel.startswith("docs/references/"):
             continue
         if path.suffix.lower() in {".docx", ".png", ".jpg", ".jpeg", ".ttf"} or not path.is_file():
             continue

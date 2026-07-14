@@ -75,7 +75,7 @@ class BuildSyncTests(unittest.TestCase):
 
         self.assertIn("name: official-document-officecli", text)
         self.assertIn("python -m src.officecli_export", text)
-        self.assertNotIn("Markdown 成稿", text)
+        self.assertNotIn("Markdown " + "成稿", text)
 
     def test_dist_skill_contains_runtime_and_resources(self) -> None:
         targets = build_targets(load_profile("default"), load_doc_types())

@@ -1,8 +1,13 @@
-# dist：自动生成的产物（请勿手改）
+# dist：自动构建产物
 
-本目录下所有文件都由 `prompts/` 主源经构建脚本生成，**不要手动编辑**——手改的内容会在下次构建或 `--check` 校验时被覆盖、或报「与主源漂移」。要改内容，请改 `prompts/` 主源后运行 `python3 src/scripts/build_all.py` 重建。
+本目录中的文件由 `prompts/` 主源和构建脚本生成，请勿手动编辑。修改主源后运行：
 
-两个子目录：
+```powershell
+python src/scripts/build_all.py
+python src/scripts/build_all.py --check
+```
 
-- `offline/default/`：离线提示词产物。其中 `doc-types/<文种>/prompt.md` 可**直接复制粘贴**到网页版 AI 助手或本地离线模型使用（见根目录 README「快速上手」的模式二 / 模式三）。`system_prompt.md` 是全量规则的离线系统提示词。
-- `skill/`：自包含的 references 模式 **skill 包**（`SKILL.md` + `references/` + `agents/`），可整体复制成一个 skill 安装到能装 skill 的工具里（模式一）。
+- `offline/default/`：面向离线模型的 schema v1 结构化提示词。
+- `skill/`：可独立复制的 Skill 包，包含 Python 运行时、规则、profile、OfficeCLI 模板与 QA 脚本。
+
+`dist/skill` 需要 Python 3.11+ 和 OfficeCLI 1.0.135+。它不捆绑 OfficeCLI 可执行文件、不自动安装或升级 OfficeCLI，也不修改 PATH、字体或 Microsoft Office 设置。

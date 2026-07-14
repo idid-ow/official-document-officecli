@@ -1,39 +1,39 @@
 # 贡献指南
 
-感谢你为「公文写作 Skill」做贡献。本仓的协作统一通过 GitHub Issues 与 Pull Request 进行。
+感谢你改进 `official-document-officecli`。提交问题前请先搜索 [Issues](https://github.com/idid-ow/official-document-officecli/issues)；提交修改时请说明目标、验证方法与可能的兼容性影响。
 
-项目地址：https://github.com/zhaohui-yang/official-document-drafting
+## 开发环境
 
-## 提问题 / 报 bug / 提建议
+- Python 3.11+
+- OfficeCLI 1.0.135+
 
-到 [Issues](https://github.com/zhaohui-yang/official-document-drafting/issues) 提交，并尽量说明：
-
-- 使用场景：在线 skill / 离线提示词 / Word 导出 / 文种判定 等。
-- 复现步骤或输入、期望结果与实际结果。
-- 涉及的文种、文件路径或命令。
-
-## 改代码或规则前请先读（最重要）
-
-- **单一信息源**：`prompts/` 是唯一权威主源。规则、撰写思路、模板都改 `prompts/`，**不要手改生成产物**（`SKILL.md`、`dist/`、`assets/templates/`、`dist/skill/agents/openai.yaml` 都是构建产物）。详见 [AGENTS.md](./AGENTS.md)、[CLAUDE.md](./CLAUDE.md)。
-- 代码在 `src/`（`src/adapters`、`src/scripts`、`src/renderers`）；说明文档在 `docs/`；薄路由 skill 在 `skills/`。
-- 说明、注释、提交信息默认用中文。
-
-## 提交前的本地校验（必须通过）
-
-```bash
-python3 src/scripts/build_all.py          # 改了 prompts/ 后重建产物
-python3 src/scripts/build_all.py --check  # 校验产物与主源同步
-python3 -m pytest -q                       # 全部测试通过
-python3 -m ruff check .                    # lint 干净
+```powershell
+python --version
+officecli --version
+python -m src.officecli_export --help
 ```
+
+项目不负责安装或升级 OfficeCLI，也不应在构建或测试中修改 PATH、系统字体或 Microsoft Office 设置。
+
+## 改动规则
+
+- 写作、文种、字体和版式规则修改 `prompts/` 主源，不手改构建产物。
+- DOCX 只能由 `src/officecli_export/` 调用 OfficeCLI 生成，不得引入第二套渲染引擎或兼容入口。
+- schema v1 对象通过 stdin 临时传递，不将中间 JSON 提交到仓库。
+- OfficeCLI 模板修改后重建 `assets/officecli-templates/manifest.toml` 中的 SHA-256，再运行集成与视觉验证。
+- 调用 OfficeCLI 前查看子命令帮助；编辑优先使用 DOM，其次 dotted property，最后才是 raw `set`。
+
+## 构建与测试
+
+```powershell
+python src/scripts/build_all.py
+python src/scripts/build_all.py --check
+python -m pytest -q
+python -m ruff check .
+```
+
+改动生成或 QA 逻辑时，必须运行 OfficeCLI 集成测试。改动样式、版式或模板时，还必须检查原生 Word 截图。
 
 ## Pull Request
 
-- 从最新 `main` 切分支，提交粒度清晰、提交信息用中文。
-- PR 描述写清动机、改动范围、验证结果与剩余风险。
-- 不引入第三方 Python 依赖（脚本只用标准库，需 `tomllib`，Python 3.11+）。
-- 改了 `prompts/` 主源的，记得把重建后的 `dist/` 产物一并提交（`--check` 须通过）。
-
-## 行为准则
-
-请保持友善、就事论事。本仓采用 [MIT License](./LICENSE)，贡献即视为以该协议授权。
+PR 请保持单一目标，附上实际运行的命令与结果。不要提交业务机密、个人信息、未授权字体或 OfficeCLI 可执行文件。
