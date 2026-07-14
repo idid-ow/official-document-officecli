@@ -1,0 +1,19 @@
+# 由 python -m src.officecli_export.templates --rebuild 生成，请勿手工改哈希。
+
+[templates.letter]
+batch = "letter.batch.json"
+docx = "letter.docx"
+officecli_version = "1.0.135"
+sha256 = "a8feafb3e88bc7b972fb6e414a5202502fe1d16cb1316932b4cd3f12963016e3"
+
+[templates.order]
+batch = "order.batch.json"
+docx = "order.docx"
+officecli_version = "1.0.135"
+sha256 = "21e3551bf7bde1ac923897a7f9c5f25a8acddb16bec009e36958ff7cf11041a2"
+
+[templates.minutes]
+batch = "minutes.batch.json"
+docx = "minutes.docx"
+officecli_version = "1.0.135"
+sha256 = "d8649706b2ea86ccd8492e2613ba6ca3a0dd02c29d25413db5b2b1d463ae0cf9"

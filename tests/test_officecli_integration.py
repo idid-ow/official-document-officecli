@@ -37,12 +37,20 @@ def run_officecli(officecli_bin: Path, *args: object) -> subprocess.CompletedPro
 
 @pytest.mark.officecli
 @pytest.mark.parametrize(
-    ("fixture_name", "doc_type"),
-    [("notice.json", "通知"), ("request.json", "请示"), ("report.json", "报告")],
+    ("fixture_name", "doc_type", "expected_special"),
+    [
+        ("notice.json", "通知", None),
+        ("request.json", "请示", None),
+        ("report.json", "报告", None),
+        ("letter.json", "函", "商洽函"),
+        ("order.json", "令", "测试签发人"),
+        ("minutes.json", "纪要", "完成结构核验"),
+    ],
 )
 def test_generic_document_delivery_gate(
     fixture_name: str,
     doc_type: str,
+    expected_special: str | None,
     tmp_path: Path,
     officecli_bin: Path,
 ) -> None:
@@ -86,3 +94,5 @@ def test_generic_document_delivery_gate(
     text = run_officecli(officecli_bin, "view", output, "text").stdout.decode("utf-8-sig")
     expected_title = json.loads(fixture.read_text(encoding="utf-8"))["title"]
     assert expected_title in text
+    if expected_special is not None:
+        assert expected_special in text

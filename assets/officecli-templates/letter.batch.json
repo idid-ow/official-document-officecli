@@ -1,0 +1,23 @@
+[
+  {
+    "command": "set",
+    "path": "/",
+    "props": {
+      "pageWidth": "21cm",
+      "pageHeight": "29.7cm",
+      "evenAndOddHeaders": true,
+      "updateFields": true
+    }
+  },
+  {
+    "command": "add",
+    "parent": "/styles",
+    "type": "style",
+    "props": {
+      "id": "SpecialLetterFrame",
+      "name": "函件基础模板",
+      "type": "paragraph",
+      "basedOn": "Normal"
+    }
+  }
+]

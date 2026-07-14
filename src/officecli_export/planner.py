@@ -40,15 +40,76 @@ def plan_document(model: DocumentModel, profile: ExportProfile) -> list[Operatio
         style_operations(profile.fonts, profile.sizes, layout["body_line_spacing_twips"])
     )
     _add_header(builder, model, layout)
+    _add_special_before_title(builder, model)
     builder.add_paragraph(_balanced_title(model), STYLE_IDS["title"], spaceAfter=layout["title_after_twips"])
+    _add_special_after_title(builder, model)
     if model.recipient:
         builder.add_paragraph(model.recipient, STYLE_IDS["recipient"], spaceAfter=layout["recipient_after_twips"])
     _add_body(builder, model, layout["body_first_line_chars"])
+    _add_special_after_body(builder, model)
     _add_attachments(builder, model)
+    _add_special_before_closing(builder, model)
     _add_closing(builder, model, layout["signing_before_twips"])
     _add_record(builder, model)
     add_live_page_footers(builder, profile.fonts["body"])
     return builder.operations
+
+
+def _special_string(model: DocumentModel, key: str) -> str:
+    value = model.special.get(key, "")
+    if not isinstance(value, str):
+        raise ValueError(f"special.{key} 必须是字符串")
+    return value.strip()
+
+
+def _special_strings(model: DocumentModel, key: str) -> tuple[str, ...]:
+    value = model.special.get(key, [])
+    if not isinstance(value, (list, tuple)) or any(not isinstance(item, str) for item in value):
+        raise ValueError(f"special.{key} 必须是字符串数组")
+    return tuple(item.strip() for item in value if item.strip())
+
+
+def _add_special_before_title(builder: PlanBuilder, model: DocumentModel) -> None:
+    if model.doc_type == "letter":
+        value = _special_string(model, "letter_kind")
+        if value:
+            builder.add_paragraph(f"函件类型：{value}", STYLE_IDS["doc_number"])
+
+
+def _add_special_after_title(builder: PlanBuilder, model: DocumentModel) -> None:
+    if model.doc_type == "order":
+        value = _special_string(model, "order_number")
+        if value:
+            builder.add_paragraph(value, STYLE_IDS["doc_number"])
+    elif model.doc_type == "minutes":
+        meeting_name = _special_string(model, "meeting_name")
+        meeting_date = _special_string(model, "meeting_date")
+        attendees = _special_strings(model, "attendees")
+        if meeting_name:
+            builder.add_paragraph(f"会议名称：{meeting_name}", STYLE_IDS["body"])
+        if meeting_date:
+            builder.add_paragraph(f"会议日期：{meeting_date}", STYLE_IDS["body"])
+        if attendees:
+            builder.add_paragraph(f"参会人员：{'、'.join(attendees)}", STYLE_IDS["body"])
+
+
+def _add_special_after_body(builder: PlanBuilder, model: DocumentModel) -> None:
+    if model.doc_type != "minutes":
+        return
+    decisions = _special_strings(model, "decisions")
+    if decisions:
+        builder.add_paragraph("议定事项", STYLE_IDS["heading1"])
+        for index, decision in enumerate(decisions, start=1):
+            builder.add_paragraph(f"{index}. {decision}", STYLE_IDS["body"])
+
+
+def _add_special_before_closing(builder: PlanBuilder, model: DocumentModel) -> None:
+    if model.doc_type != "order":
+        return
+    title = _special_string(model, "signer_title")
+    name = _special_string(model, "signer_name")
+    if title or name:
+        builder.add_paragraph("　".join(part for part in (title, name) if part), STYLE_IDS["closing"])
 
 
 def _add_header(builder: PlanBuilder, model: DocumentModel, layout: dict[str, int] | object) -> None:

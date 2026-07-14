@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "doc_type": "letter",
+  "title": "关于协助开展联调工作的函",
+  "title_breaks": [],
+  "header": {
+    "agency": "测试机关",
+    "document_number": "测试函〔2026〕1号"
+  },
+  "recipient": "有关单位：",
+  "body": [
+    {"kind": "paragraph", "text": "为验证专用模板，请协助完成联调工作。"}
+  ],
+  "attachments": [],
+  "closing": {
+    "agency": "测试机关",
+    "date": "2026年7月14日",
+    "seal": "none"
+  },
+  "record": {},
+  "special": {
+    "letter_kind": "商洽函"
+  }
+}

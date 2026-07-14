@@ -7,6 +7,7 @@ from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
+import shutil
 import sys
 import tempfile
 from typing import BinaryIO, Iterator, Sequence, TextIO
@@ -16,6 +17,7 @@ from .planner import plan_document
 from .profiles import ProfileError, load_export_profile
 from .qa import QaReport, run_qa
 from .runner import OfficeCliError, OfficeCliRunner, locate_officecli
+from .templates import TemplateError, resolve_template
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -71,7 +73,11 @@ def generate_document(
     if model.doc_type != profile.doc_type:
         raise ModelError(f"stdin 文种 {model.doc_type} 与 --doc-type {profile.doc_type} 不一致")
     with transactional_output(output) as temp_docx:
-        runner.create(temp_docx, locale="zh-CN")
+        if profile.template == "generic":
+            runner.create(temp_docx, locale="zh-CN")
+        else:
+            template = resolve_template(profile.template, REPO_ROOT)
+            shutil.copyfile(template.docx_path, temp_docx)
         runner.open(temp_docx)
         try:
             runner.batch(temp_docx, plan_document(model, profile))
@@ -125,6 +131,14 @@ def main(
         else:
             output_stream.write(f"[OK] OfficeCLI DOCX 已通过检查：{delivered}\n")
         return 0
-    except (OfficeCliError, ModelError, ProfileError, json.JSONDecodeError, OSError, ValueError) as exc:
+    except (
+        OfficeCliError,
+        ModelError,
+        ProfileError,
+        TemplateError,
+        json.JSONDecodeError,
+        OSError,
+        ValueError,
+    ) as exc:
         error_stream.write(f"[ERROR] {exc}\n")
         return 2
