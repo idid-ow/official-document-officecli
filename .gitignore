@@ -8,6 +8,7 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 .ruff_cache/
+.worktrees/
 _loop-沉淀/
 assets/fonts/NotoSerifSC-*.otf
 assets/fonts/NotoSansSC-*.otf
