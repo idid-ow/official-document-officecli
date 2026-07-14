@@ -1,4 +1,4 @@
-"""OfficeCLI DOCX 的结构与内容交付门槛。"""
+"""OfficeCLI DOCX 的结构、内容、issues 与字段交付门槛。"""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ from dataclasses import dataclass
 import json
 from pathlib import Path
 import re
+import tomllib
 from typing import Mapping
 
 from .profiles import ExportProfile
@@ -13,15 +14,42 @@ from .runner import OfficeCliError, OfficeCliRunner
 
 
 PLACEHOLDER_RE = re.compile(
-    r"[\[【][^\]】\n]{0,30}[\]】]|待核实|待补充|\{\{[^}]+\}\}|\$[A-Za-z_]+\$|X{2,}|×{2,}"
+    r"[\[【][^\]】\n]{0,30}[\]】]|待核实|待补充|\{\{[^}]+\}\}|"
+    r"\$[A-Za-z_][A-Za-z0-9_]*\$|[Xx×]{2,}|模板说明|内部说明|仅供模板"
 )
 ESCAPE_RE = re.compile(r"\\[nt$]")
+REQUIRED_STYLES = ("OfficialTitle", "OfficialBody")
+
+
+class QaConfigError(ValueError):
+    """QA profile 缺失或无效。"""
+
+
+@dataclass(frozen=True)
+class AllowedIssue:
+    code: str
+    paths: frozenset[str]
+    reason: str
+
+
+@dataclass(frozen=True)
+class QaPolicy:
+    schema_version: int
+    officecli_min_version: str
+    allow: tuple[AllowedIssue, ...]
+
+    def match(self, code: str, path: str) -> AllowedIssue | None:
+        for item in self.allow:
+            if item.code == code and path in item.paths:
+                return item
+        return None
 
 
 @dataclass(frozen=True)
 class QaIssue:
     code: str
     message: str
+    path: str | None = None
 
 
 @dataclass(frozen=True)
@@ -48,30 +76,179 @@ class QaReport:
         }
 
 
+def load_qa_policy(path: Path | None = None) -> QaPolicy:
+    profile_path = path or (
+        Path(__file__).resolve().parents[2]
+        / "prompts"
+        / "qa-profiles"
+        / "official-standard.toml"
+    )
+    if not profile_path.is_file():
+        raise QaConfigError(f"缺少 QA profile：{profile_path}")
+    with profile_path.open("rb") as handle:
+        raw = tomllib.load(handle)
+    if raw.get("schema_version") != 1:
+        raise QaConfigError("QA profile schema_version 仅支持 1")
+    version = raw.get("officecli_min_version")
+    if not isinstance(version, str) or not re.fullmatch(r"\d+\.\d+\.\d+", version):
+        raise QaConfigError("QA profile officecli_min_version 必须是语义版本")
+
+    rules: list[AllowedIssue] = []
+    allow = raw.get("allow", [])
+    if not isinstance(allow, list):
+        raise QaConfigError("QA profile allow 必须是数组")
+    for index, value in enumerate(allow):
+        if not isinstance(value, Mapping):
+            raise QaConfigError(f"QA profile allow[{index}] 必须是对象")
+        code = value.get("code")
+        paths = value.get("paths")
+        reason = value.get("reason")
+        if not isinstance(code, str) or not code:
+            raise QaConfigError(f"QA profile allow[{index}].code 必须是非空字符串")
+        if not isinstance(paths, list) or not paths or any(not isinstance(item, str) for item in paths):
+            raise QaConfigError(f"QA profile allow[{index}].paths 必须是非空字符串数组")
+        if not isinstance(reason, str) or not reason.strip():
+            raise QaConfigError(f"QA profile allow[{index}].reason 必须是非空字符串")
+        rules.append(AllowedIssue(code, frozenset(paths), reason.strip()))
+    return QaPolicy(1, version, tuple(rules))
+
+
 def run_qa(
     runner: OfficeCliRunner,
     path: Path,
     profile: ExportProfile,
     visual: bool = False,
 ) -> QaReport:
-    """最小门槛；完整 issues/outline/视觉解释在质量切片扩展。"""
+    """按固定顺序运行 OfficeCLI 门禁，未知 issues 默认失败。"""
 
     del profile
+    policy = load_qa_policy()
     failures: list[QaIssue] = []
     warnings: list[QaIssue] = []
-    runner.validate(path)
-    text_result = runner.view(path, "text", "--max-lines", "400")
-    text = _extract_text(text_result.stdout)
-    if PLACEHOLDER_RE.search(text):
-        failures.append(QaIssue("content.placeholder", "检测到未确认占位符"))
-    if ESCAPE_RE.search(text):
-        failures.append(QaIssue("content.escape", "检测到字面转义字符"))
-    fields = runner.query(path, "field[fieldType=page]")
-    if _result_count(fields.stdout) < 2:
+
+    validate_ok = _call(failures, "officecli.validate", "OfficeCLI validate 失败", runner.validate, path)
+    outline = _call_view(failures, runner, path, "outline")
+    text_result = _call_view(failures, runner, path, "text", "--max-lines", "400")
+    issues_result = _call_view(failures, runner, path, "issues", "--limit", "1000")
+
+    if outline is not None:
+        paragraphs, headings = _outline_counts(outline)
+        if paragraphs < 1:
+            failures.append(QaIssue("structure.body", "正文没有可识别段落"))
+        if not headings:
+            failures.append(QaIssue("structure.title", "缺少可识别标题"))
+
+    if text_result is not None:
+        text = _extract_text(text_result)
+        if PLACEHOLDER_RE.search(text):
+            failures.append(QaIssue("content.placeholder", "检测到未确认占位符"))
+        if ESCAPE_RE.search(text):
+            failures.append(QaIssue("content.escape", "检测到字面转义字符"))
+
+    if issues_result is not None:
+        for code, message, issue_path in _extract_officecli_issues(issues_result):
+            allowed = policy.match(code, issue_path)
+            if allowed is None:
+                failures.append(QaIssue(f"officecli.issue.{code}", message, issue_path or None))
+            else:
+                warnings.append(
+                    QaIssue(
+                        f"officecli.allowed.{code}",
+                        f"{message}（允许原因：{allowed.reason}）",
+                        issue_path,
+                    )
+                )
+
+    for style_id in REQUIRED_STYLES:
+        result = _call_query(failures, runner, path, f"style[id={style_id}]")
+        if result is not None and _result_count(result) < 1:
+            failures.append(QaIssue(f"style.{style_id}", f"缺少命名样式 {style_id}"))
+    fields = _call_query(failures, runner, path, "field[fieldType=page]")
+    if fields is not None and _result_count(fields) < 2:
         failures.append(QaIssue("field.page", "缺少奇偶页 PAGE 字段"))
+
+    if not validate_ok:
+        # 保留后续诊断结果，但 validate 失败始终是硬失败。
+        pass
     if visual:
-        warnings.append(QaIssue("visual.pending", "需通过 contact sheet 完成视觉核验"))
-    return QaReport(tuple(failures), tuple(warnings))
+        warnings.append(QaIssue("visual.pending", "需通过 Word contact sheet 完成视觉核验"))
+    return QaReport(tuple(failures), tuple(warnings), "not_visual_verified")
+
+
+def _call(
+    failures: list[QaIssue],
+    code: str,
+    message: str,
+    function: object,
+    *args: object,
+) -> bool:
+    try:
+        function(*args)  # type: ignore[operator]
+        return True
+    except OfficeCliError:
+        failures.append(QaIssue(code, message))
+        return False
+
+
+def _call_view(
+    failures: list[QaIssue],
+    runner: OfficeCliRunner,
+    path: Path,
+    mode: str,
+    *extra: str,
+) -> str | None:
+    try:
+        return runner.view(path, mode, *extra).stdout
+    except OfficeCliError:
+        failures.append(QaIssue(f"officecli.view.{mode}", f"OfficeCLI view {mode} 失败"))
+        return None
+
+
+def _call_query(
+    failures: list[QaIssue], runner: OfficeCliRunner, path: Path, selector: str
+) -> str | None:
+    try:
+        return runner.query(path, selector).stdout
+    except OfficeCliError:
+        failures.append(QaIssue("officecli.query", f"OfficeCLI query 失败：{selector}"))
+        return None
+
+
+def _outline_counts(raw: str) -> tuple[int, list[object]]:
+    payload = _json_mapping(raw)
+    data = payload.get("data", {})
+    if not isinstance(data, Mapping):
+        return 0, []
+    paragraphs = data.get("paragraphs", 0)
+    headings = data.get("headings", [])
+    return (
+        paragraphs if isinstance(paragraphs, int) and not isinstance(paragraphs, bool) else 0,
+        headings if isinstance(headings, list) else [],
+    )
+
+
+def _extract_officecli_issues(raw: str) -> list[tuple[str, str, str]]:
+    payload = _json_mapping(raw)
+    data = payload.get("data", {})
+    issues = data.get("issues", []) if isinstance(data, Mapping) else []
+    if not isinstance(issues, list):
+        return [("invalid-issues-response", "OfficeCLI issues 响应不是数组", "")]
+    result: list[tuple[str, str, str]] = []
+    for value in issues:
+        if not isinstance(value, Mapping):
+            result.append(("invalid-issue", "OfficeCLI issue 不是对象", ""))
+            continue
+        code = value.get("code", value.get("type", "unknown"))
+        message = value.get("message", value.get("description", code))
+        issue_path = value.get("path", value.get("location", ""))
+        result.append(
+            (
+                str(code) if code else "unknown",
+                str(message) if message else "OfficeCLI 报告未知问题",
+                str(issue_path) if issue_path else "",
+            )
+        )
+    return result
 
 
 def _extract_text(raw: str) -> str:
@@ -106,14 +283,22 @@ def _walk_strings(value: object) -> list[str]:
 
 
 def _result_count(raw: str) -> int:
-    try:
-        payload = json.loads(raw)
-    except json.JSONDecodeError:
-        return raw.count("fieldType=page") + raw.count("field=page")
-    data = payload.get("data", {}) if isinstance(payload, dict) else {}
-    if isinstance(data, dict):
+    payload = _json_mapping(raw)
+    data = payload.get("data", {})
+    if isinstance(data, Mapping):
         for key in ("results", "Results"):
             results = data.get(key)
             if isinstance(results, list):
                 return len(results)
+        matches = data.get("matches")
+        if isinstance(matches, int) and not isinstance(matches, bool):
+            return matches
     return 0
+
+
+def _json_mapping(raw: str) -> Mapping[str, object]:
+    try:
+        value = json.loads(raw)
+    except json.JSONDecodeError:
+        return {}
+    return value if isinstance(value, Mapping) else {}
