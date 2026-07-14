@@ -1,5 +1,4 @@
 schema_version = 1
-officecli_min_version = "1.0.135"
 
 [[allow]]
 code = "body-paragraph-missing-first-line-indent"

@@ -46,6 +46,37 @@ def test_missing_officecli_does_not_touch_existing_output(monkeypatch: pytest.Mo
     assert "未找到 OfficeCLI" in stderr.getvalue()
 
 
+def test_current_version_reaches_input_validation_without_version_recommendation(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    output = tmp_path / "成稿.docx"
+    output.write_bytes(b"original")
+
+    class FakeVersionProcess:
+        def __init__(self, executable: Path) -> None:
+            assert executable == Path("officecli")
+
+        def version(self) -> tuple[int, int, int]:
+            return (1, 0, 136)
+
+    monkeypatch.setattr(cli, "locate_officecli", lambda *_: Path("officecli"))
+    monkeypatch.setattr(cli, "OfficeCliProcess", FakeVersionProcess)
+    stderr = StringIO()
+
+    result = cli.main(
+        ["--doc-type", "通知", "--output", str(output)],
+        stdin=BytesIO(b"not-json"),
+        stdout=StringIO(),
+        stderr=stderr,
+    )
+
+    assert result == 2
+    assert "Expecting value" in stderr.getvalue()
+    assert "推荐版本" not in stderr.getvalue()
+    assert output.read_bytes() == b"original"
+    assert list(tmp_path.glob("*.tmp.docx")) == []
+
+
 def test_transactional_output_cleans_failed_temp(tmp_path: Path) -> None:
     output = tmp_path / "成稿.docx"
     with pytest.raises(RuntimeError, match="boom"):
@@ -58,8 +89,9 @@ def test_transactional_output_cleans_failed_temp(tmp_path: Path) -> None:
 
 def test_qa_report_raises_for_failures() -> None:
     report = QaReport((QaIssue("schema", "无效结构"),), ())
-    with pytest.raises(OfficeCliError, match="schema"):
+    with pytest.raises(OfficeCliError, match="schema") as caught:
         report.require_pass()
+    assert "推荐版本" not in str(caught.value)
 
 
 def test_json_report_uses_chinese_without_ascii_escape() -> None:
@@ -93,12 +125,12 @@ def test_main_applies_model_profile_overrides(
     raw["layout_profile"] = "internal-readable"
     captured: dict[str, object] = {}
 
-    class FakeRunner:
+    class FakeProcess:
         def __init__(self, executable: Path) -> None:
             captured["executable"] = executable
 
-        def check_version(self) -> tuple[int, int, int]:
-            return (1, 0, 135)
+    class FakeAdapter:
+        version = (1, 0, 135)
 
     def fake_generate(runner, model, profile, output, *, visual):
         captured["profile"] = profile
@@ -106,7 +138,12 @@ def test_main_applies_model_profile_overrides(
         return QaReport((), ())
 
     monkeypatch.setattr(cli, "locate_officecli", lambda *args: Path("officecli"))
-    monkeypatch.setattr(cli, "OfficeCliRunner", FakeRunner)
+    monkeypatch.setattr(cli, "OfficeCliProcess", FakeProcess)
+    monkeypatch.setattr(
+        cli,
+        "create_officecli_adapter",
+        lambda process, lock_path: FakeAdapter(),
+    )
     monkeypatch.setattr(cli, "generate_document", fake_generate)
     output = tmp_path / "成稿.docx"
 

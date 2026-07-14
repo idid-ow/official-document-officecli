@@ -8,12 +8,13 @@ metadata: {"openclaw": {"homepage": "https://github.com/idid-ow/official-documen
 
 # OfficeCLI 公文写作
 
-`official-document-officecli` 的统一入口：把新闻素材、零散信息或既有文稿整理成结构化公文，并通过 OfficeCLI 直接生成、检查 Word DOCX。OfficeCLI 1.0.135 或更高版本是硬依赖。
+`official-document-officecli` 的统一入口：把新闻素材、零散信息或既有文稿整理成结构化公文，并通过 OfficeCLI 直接生成、检查 Word DOCX。`assets/officecli-policy.toml` 记录接口契约和推荐版本。
 
 核心原则：真实性优先于文采；不编造事实、政策依据、数字、文件号、会议结论；信息不足时保留占位符或标注待核实。完整边界见 `prompts/core/policy.md` 与 `prompts/core/doc-type-guardrails.md`。
 
 ## 调用方式
 
+- 开始文档任务前检查 OfficeCLI 可执行文件，先使用当前已安装版本。只有命令或响应接口失败时，才提示推荐版本 `1.0.135`；安装、升级或降级前必须向用户说明影响并取得确认。
 - 先按下方“任务路由”读取本次任务需要的共享规则，无需一次性加载全部规则。
 - 判断当前任务最匹配的文种（见“文种目录”与 `prompts/core/workflow.md` 的文种路由规则）。
 - 文种确定后，先应用 `prompts/core/doc-type-guardrails.md`，再读取对应文种目录的 `spec.md`，按其中“写作规则”“版式要求”“模板”章节处理，并按 `meta.toml` 中的 `font_profile` 和 `layout_profile` 应用字体与版式参数。

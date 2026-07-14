@@ -78,6 +78,16 @@ class SkillRouterTests(unittest.TestCase):
                     f"skills/{name} 路由引用了不存在的入口：{rel}",
                 )
 
+    def test_visual_wrapper_never_calls_officecli_directly(self) -> None:
+        text = (REPO_ROOT / "scripts" / "verify_officecli_visual.ps1").read_text(
+            encoding="utf-8-sig"
+        )
+
+        self.assertIn("src.officecli_export.visual", text)
+        self.assertNotIn("& $OfficeCliBin", text)
+        self.assertNotIn("view $File", text)
+        self.assertNotIn("screenshotArgs", text)
+
 
 if __name__ == "__main__":
     unittest.main()
