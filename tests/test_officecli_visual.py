@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from officecli_export.adapter import OfficeCliContractError
 from officecli_export.runner import Completed, OfficeCliError
 from officecli_export.visual import VisualResult, VisualVerificationError, render_visual
 
@@ -59,3 +60,18 @@ def test_visual_reports_no_verified_backend_when_both_fail(tmp_path: Path) -> No
 
     with pytest.raises(VisualVerificationError, match="not_visual_verified"):
         render_visual(adapter, tmp_path / "a.docx", tmp_path / "sheet.png", page=1)
+
+
+def test_visual_preserves_recommended_version_guidance(tmp_path: Path) -> None:
+    class ContractFailingAdapter(FakeAdapter):
+        def screenshot_native(self, path: Path, output: Path, page: int = 0) -> Completed:
+            raise OfficeCliContractError(
+                "OfficeCLI 1.0.136 执行 view screenshot 失败；推荐版本为 1.0.135。"
+            )
+
+    with pytest.raises(VisualVerificationError, match="推荐版本为 1.0.135"):
+        render_visual(
+            ContractFailingAdapter(native_ok=False, html_ok=True),
+            tmp_path / "a.docx",
+            tmp_path / "sheet.png",
+        )

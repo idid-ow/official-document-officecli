@@ -3,8 +3,10 @@
 import json
 from pathlib import Path
 
-from officecli_export.adapter import OfficeCliAdapterV1
-from officecli_export.runner import Completed
+import pytest
+
+from officecli_export.adapter import OfficeCliAdapterV1, OfficeCliContractError
+from officecli_export.runner import Completed, OfficeCliError
 
 
 class FakeProcess:
@@ -106,3 +108,33 @@ def test_v1_visual_commands_are_versioned_contracts() -> None:
         ),
         (["view", "a.docx", "html", "-o", "diag.html"], None, True),
     ]
+
+
+class FailingProcess:
+    def run(self, *args: object, **kwargs: object) -> Completed:
+        raise OfficeCliError("失败：正文秘密内容")
+
+
+def test_command_failure_recommends_verified_version_without_leaking_content() -> None:
+    client = OfficeCliAdapterV1(FailingProcess(), (1, 0, 136), (1, 0, 135))
+
+    with pytest.raises(OfficeCliContractError) as caught:
+        client.view(Path("a.docx"), "outline")
+
+    message = str(caught.value)
+    assert "view outline" in message
+    assert "1.0.136" in message
+    assert "推荐版本为 1.0.135" in message
+    assert "正文秘密内容" not in message
+
+
+@pytest.mark.parametrize("stdout", ["not-json", "[]", '{"success":false}'])
+def test_json_contract_failure_recommends_verified_version(stdout: str) -> None:
+    class ResponseProcess:
+        def run(self, *args: object, **kwargs: object) -> Completed:
+            return Completed(stdout, "")
+
+    client = OfficeCliAdapterV1(ResponseProcess(), (1, 1, 0), (1, 0, 135))
+
+    with pytest.raises(OfficeCliContractError, match="推荐版本为 1.0.135"):
+        client.query(Path("a.docx"), "style[id=OfficialTitle]")

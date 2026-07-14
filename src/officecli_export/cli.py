@@ -109,7 +109,7 @@ def main(
         process = OfficeCliProcess(executable)
         runner = create_officecli_adapter(
             process,
-            REPO_ROOT / "assets" / "officecli-compatibility.toml",
+            REPO_ROOT / "assets" / "officecli-policy.toml",
         )
         version = runner.version
         if args.check_path:

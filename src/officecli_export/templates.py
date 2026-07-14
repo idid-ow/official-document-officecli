@@ -174,7 +174,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         process = OfficeCliProcess(locate_officecli(args.officecli_bin))
         runner = create_officecli_adapter(
             process,
-            root / "assets" / "officecli-compatibility.toml",
+            root / "assets" / "officecli-policy.toml",
         )
         entries = rebuild_templates(runner)
         for kind, item in entries.items():
