@@ -17,7 +17,7 @@
 - 单机离线模型前端
 - 仅支持粘贴提示词、不支持 skill 安装的宿主环境
 
-Author: official-document-drafting maintainers
+Author: official-document-officecli maintainers
 """
 
 from __future__ import annotations
@@ -28,8 +28,8 @@ import sys
 from collections.abc import Sequence
 
 
-__author__ = "official-document-drafting maintainers"
-__maintainer__ = "official-document-drafting maintainers"
+__author__ = "official-document-officecli maintainers"
+__maintainer__ = "official-document-officecli maintainers"
 
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]

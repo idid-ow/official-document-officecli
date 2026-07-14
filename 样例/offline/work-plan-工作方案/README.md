@@ -1,20 +1,5 @@
-# offline / 工作方案
+# 离线工作方案样例
 
-这是一个离线提示词场景下的完整工作方案样例。
+使用本目录的 task.md 与 materials.md，必要时参考 `*-提示词.md`；将已核实内容映射为内存中的 schema v1 对象，直接 pipe 到 `python -m src.officecli_export`。不保存 JSON，也不生成公文 Markdown 中间稿。
 
-文件说明：
-
-- [task.md](./task.md)：用户任务说明。
-- [materials.md](./materials.md)：从长原始素材中提炼出的工作方案写作要点。
-- [20260404-“我的刀盾”传播素材整理工作方案-v01.md](./20260404-%E2%80%9C%E6%88%91%E7%9A%84%E5%88%80%E7%9B%BE%E2%80%9D%E4%BC%A0%E6%92%AD%E7%B4%A0%E6%9D%90%E6%95%B4%E7%90%86%E5%B7%A5%E4%BD%9C%E6%96%B9%E6%A1%88-v01.md)：模拟离线生成后的 Markdown 成稿。
-- [20260404-“我的刀盾”传播素材整理工作方案-v01-提示词.md](./20260404-%E2%80%9C%E6%88%91%E7%9A%84%E5%88%80%E7%9B%BE%E2%80%9D%E4%BC%A0%E6%92%AD%E7%B4%A0%E6%9D%90%E6%95%B4%E7%90%86%E5%B7%A5%E4%BD%9C%E6%96%B9%E6%A1%88-v01-%E6%8F%90%E7%A4%BA%E8%AF%8D.md)：喂给离线宿主的完整提示词。
-- [20260404-“我的刀盾”传播素材整理工作方案-v01.docx](./20260404-%E2%80%9C%E6%88%91%E7%9A%84%E5%88%80%E7%9B%BE%E2%80%9D%E4%BC%A0%E6%92%AD%E7%B4%A0%E6%9D%90%E6%95%B4%E7%90%86%E5%B7%A5%E4%BD%9C%E6%96%B9%E6%A1%88-v01.docx)：用 Python 导出的 Word 文件。
-
-从当前 Markdown 成稿重新导出 `.docx`：
-
-```bash
-python3 src/renderers/docx.py \
-  样例/offline/work-plan-工作方案/20260404-“我的刀盾”传播素材整理工作方案-v01.md \
-  -o 样例/offline/work-plan-工作方案/20260404-“我的刀盾”传播素材整理工作方案-v01.docx \
-  --doc-type 方案
-```
+本目录的 DOCX 已由 OfficeCLI 1.0.135 重新生成并通过自动 QA。

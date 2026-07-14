@@ -17,7 +17,7 @@
 - agents
 - Claude Code 等兼容 skill / agent 入口的在线宿主
 
-Author: official-document-drafting maintainers
+Author: official-document-officecli maintainers
 """
 
 from __future__ import annotations
@@ -27,8 +27,8 @@ import pathlib
 import sys
 
 
-__author__ = "official-document-drafting maintainers"
-__maintainer__ = "official-document-drafting maintainers"
+__author__ = "official-document-officecli maintainers"
+__maintainer__ = "official-document-officecli maintainers"
 
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -43,7 +43,6 @@ from adapters.shared import (  # noqa: E402
     Profile,
     DocType,
     build_skill_references,
-    build_template_outputs,
     load_doc_types,
     load_profile,
     render_agent_yaml,
@@ -85,7 +84,6 @@ def build_targets(profile: Profile, doc_types: list[DocType]) -> dict[pathlib.Pa
     既用于写盘，也用于 `--check` 和同步测试。覆盖：
     - 仓库根 SKILL.md（指向 prompts/ 的开发入口，配合整 repo 安装）；
     - dist/skill/ 自包含 references 模式 skill 包（SKILL.md 指向 references/、references/* 由主源编译、agent 接口）；
-    - assets/templates/ 下所有模板。
     确保它们都不会脱离主源悄悄漂移。
     """
     targets: dict[pathlib.Path, BuildContent] = {
@@ -97,7 +95,6 @@ def build_targets(profile: Profile, doc_types: list[DocType]) -> dict[pathlib.Pa
         targets[DIST_SKILL_DIR / rel_path] = content
     for source in _runtime_resources():
         targets[DIST_SKILL_DIR / source.relative_to(REPO_ROOT)] = read_build_content(source)
-    targets.update(build_template_outputs(doc_types, profile.default_template))
     return targets
 
 
@@ -133,7 +130,7 @@ def main() -> int:
     for path, content in targets.items():
         write_build_content(path, content)
 
-    print(f"[OK] 已生成 {len(targets)} 个产物，包含 SKILL.md、agent 接口、dist 副本和 assets/templates/。")
+    print(f"[OK] 已生成 {len(targets)} 个产物，包含 Skill、运行时、profiles 和 OfficeCLI 模板。")
     return 0
 
 

@@ -18,7 +18,7 @@
 ## 输出与保存路径（共享部分）
 
 - 路径约定以主源 `prompts/core/workflow.md`「输出根目录 / 子目录映射」为准，不另立规则。
-- 根目录默认 `~/official-document-drafting-output/`，或环境变量 `OFFICIAL_DOC_OUTPUT_DIR`。
+- 根目录默认 `~/official-document-officecli-output/`，或环境变量 `OFFICIAL_DOC_OUTPUT_DIR`。
 - 成稿命名 `YYYYMMDD-…-vNN.{md,docx}`，采集底稿存 `-materials.md`；同名不覆盖、递增 `-vNN`。用户指定路径时以用户为准，不写入仓库目录。
 - **业务素材同目录（最小授权）**：采集底稿、成稿、`.docx` 与引用图片落在同一子目录、用 `./` 引用，运行时只对该目录授读写权、不跨目录拉素材，详见 `AGENTS.md`「业务素材同目录与最小授权」与 `prompts/core/workflow.md`。
 

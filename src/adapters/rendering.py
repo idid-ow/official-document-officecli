@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import pathlib
 
 from adapters.doc_types import (
     DocType,
@@ -13,10 +12,8 @@ from adapters.doc_types import (
 from adapters.paths import (
     DOC_TYPE_GUARDRAILS_PATH,
     REPO_ROOT,
-    ROOT_TEMPLATES_DIR,
     read_text,
     shift_markdown_headings,
-    write_text,
 )
 from adapters.profiles import (
     Profile,
@@ -410,24 +407,3 @@ def render_offline_system_prompt(profile: Profile, doc_types: list[DocType], doc
         )
 
     return "\n\n".join(part.strip() for part in parts if part.strip())
-
-
-def build_template_outputs(
-    doc_types: list[DocType], fallback_template: pathlib.Path
-) -> dict[pathlib.Path, str]:
-    """构建 `assets/templates/` 下应落盘的模板内容（路径 -> 内容）。
-
-    返回结构供 `src/adapters/skill/build.py` 统一写盘与 `--check` 校验，确保模板与
-    各文种 `spec.md` 的“模板”章节、兜底骨架保持同步、不漂移。
-    """
-    outputs: dict[pathlib.Path, str] = {}
-    for item in doc_types:
-        outputs[ROOT_TEMPLATES_DIR / f"{item.id}.md"] = parse_doc_type_spec(item.spec_path).template + "\n"
-    outputs[ROOT_TEMPLATES_DIR / "official-types-outline.md"] = read_text(fallback_template) + "\n"
-    return outputs
-
-
-# 目前无调用方，保留兼容，后续可单独清理。
-def export_templates(doc_types: list[DocType], fallback_template: pathlib.Path) -> None:
-    for path, content in build_template_outputs(doc_types, fallback_template).items():
-        write_text(path, content)

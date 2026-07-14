@@ -17,7 +17,6 @@ LAYOUT_PROFILES_DIR = PROMPTS_DIR / "layout-profiles"
 DIST_DIR = REPO_ROOT / "dist"
 ROOT_SKILL_PATH = REPO_ROOT / "SKILL.md"
 # agent 接口产物只保留在 dist/skill/agents/openai.yaml（见 skill/build.py 的 DIST_AGENT_PATH）。
-ROOT_TEMPLATES_DIR = REPO_ROOT / "assets" / "templates"
 DOC_TYPE_GUARDRAILS_PATH = PROMPTS_DIR / "core" / "doc-type-guardrails.md"
 FONT_CATALOG_PATH = REPO_ROOT / "assets" / "fonts" / "catalog.toml"
 BuildContent: TypeAlias = str | bytes

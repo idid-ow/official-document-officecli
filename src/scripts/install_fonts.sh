@@ -4,7 +4,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 FONT_DIR="${PROJECT_DIR}/assets/fonts"
-TARGET_DIR="${HOME}/.local/share/fonts/official-document-drafting"
+TARGET_DIR="${HOME}/.local/share/fonts/official-document-officecli"
 
 shopt -s nullglob
 fonts=(
@@ -36,4 +36,4 @@ fi
 
 echo
 echo "推荐的 Word 导出命令："
-echo "python3 scripts/generate_docx.py ~/official-document-drafting-output/drafts/20260404-专项检查通知-v01.md -o ~/official-document-drafting-output/drafts/20260404-专项检查通知-v01.docx --font-preset noto-cjk"
+echo "确认字体后，通过 python -m src.officecli_export 生成并核验 DOCX。"

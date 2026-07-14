@@ -12,7 +12,7 @@
 
 实现已按职责拆分至 paths.py / profiles.py / doc_types.py / rendering.py，本文件保留为兼容再导出层，新代码请直接从子模块导入。
 
-Author: official-document-drafting maintainers
+Author: official-document-officecli maintainers
 """
 
 from __future__ import annotations
@@ -28,7 +28,6 @@ from adapters.paths import (
     PROMPTS_DIR,
     REPO_ROOT,
     ROOT_SKILL_PATH,
-    ROOT_TEMPLATES_DIR,
     BuildContent,
     format_chars,
     format_twips_as_pt,
@@ -73,8 +72,6 @@ from adapters.rendering import (
     SKILL_DEFAULT_FLOW_REFERENCE,
     SKILL_FILE_INDEX,
     build_skill_references,
-    build_template_outputs,
-    export_templates,
     render_agent_yaml,
     render_core_sections,
     render_doc_type_guardrails,
@@ -86,8 +83,8 @@ from adapters.rendering import (
 )
 
 
-__author__ = "official-document-drafting maintainers"
-__maintainer__ = "official-document-drafting maintainers"
+__author__ = "official-document-officecli maintainers"
+__maintainer__ = "official-document-officecli maintainers"
 
 
 __all__ = [
@@ -100,7 +97,6 @@ __all__ = [
     "LAYOUT_PROFILES_DIR",
     "DIST_DIR",
     "ROOT_SKILL_PATH",
-    "ROOT_TEMPLATES_DIR",
     "BuildContent",
     "DOC_TYPE_GUARDRAILS_PATH",
     "FONT_CATALOG_PATH",
@@ -152,6 +148,4 @@ __all__ = [
     "render_skill_markdown_reference_mode",
     "render_agent_yaml",
     "render_offline_system_prompt",
-    "build_template_outputs",
-    "export_templates",
 ]

@@ -25,25 +25,19 @@ class ExamplesAndDemosTests(unittest.TestCase):
         self.assertIn("我的刀盾", readme)
         self.assertNotIn("“刀盾”网络传播热度情况", readme)
 
-    def test_offline_demo_expands_common_material_types(self) -> None:
-        offline_root = REPO_ROOT / "样例" / "offline"
-        expected_dirs = {
-            "briefing-简报": "20260404-“我的刀盾”网络动态简报-v01.md",
-            "special-report-情况专报": "20260404-关于“我的刀盾”网络传播情况的专报-v01.md",
-            "presentation-汇报材料": "20260404-关于“我的刀盾”网络传播情况的汇报材料-v01.md",
-            "summary-工作总结": "20260404-“我的刀盾”传播素材整理工作总结-v01.md",
-            "work-plan-工作方案": "20260404-“我的刀盾”传播素材整理工作方案-v01.md",
-            "speech-讲话稿": "20260404-在“我的刀盾”传播素材整理工作部署会上的讲话稿-v01.md",
-            "reply-回复函": "20260404-关于“我的刀盾”传播素材整理事项的回复函-v01.md",
+    def test_representative_officecli_docx_samples_exist(self) -> None:
+        expected = {
+            "online/notice-通知/20260404-关于开展“我的刀盾”传播素材整理工作的通知-v01.docx",
+            "online/request-请示/20260404-关于申请开展“我的刀盾”传播案例梳理工作的请示-v01.docx",
+            "online/report-报告/20260404-关于“我的刀盾”网络传播情况的报告-v01.docx",
+            "online/minutes-纪要/20260404-关于研究“我的刀盾”网络传播情况的专题会议纪要-v01.docx",
+            "offline/special-report-情况专报/20260404-关于“我的刀盾”网络传播情况的专报-v01.docx",
+            "offline/work-plan-工作方案/20260404-“我的刀盾”传播素材整理工作方案-v01.docx",
         }
 
-        for folder, output_name in expected_dirs.items():
-            base = offline_root / folder
-            self.assertTrue(base.exists(), f"Missing offline 样例 directory {folder}")
-            self.assertTrue((base / "README.md").exists(), f"Missing README for {folder}")
-            self.assertTrue((base / "task.md").exists(), f"Missing task.md for {folder}")
-            self.assertTrue((base / "materials.md").exists(), f"Missing materials.md for {folder}")
-            self.assertTrue((base / output_name).exists(), f"Missing markdown output for {folder}")
+        for rel in expected:
+            path = REPO_ROOT / "样例" / rel
+            self.assertTrue(path.is_file(), f"Missing OfficeCLI DOCX sample: {rel}")
 
 
 if __name__ == "__main__":

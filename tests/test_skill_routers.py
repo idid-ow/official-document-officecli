@@ -26,7 +26,7 @@ SKILL_ENTRYPOINTS = {
         "prompts/profiles/default.toml",
     ],
     "document-qa": [
-        "src/scripts/check_sections.py",
+        "src/officecli_export/qa.py",
         "docs/references/style-rules.md",
         "prompts/core/doc-type-guardrails.md",
     ],
@@ -38,7 +38,7 @@ SKILL_ENTRYPOINTS = {
     "ministry-news-daily": [
         "prompts/doc-types/report-报告/spec.md",
         "prompts/core/doc-type-guardrails.md",
-        "src/scripts/generate_docx.py",
+        "src/officecli_export/__main__.py",
         "skills/_common/web-collection.md",
     ],
     "doc-type-routing": [
@@ -49,7 +49,7 @@ SKILL_ENTRYPOINTS = {
     "policy-keyword-tracker": [
         "prompts/doc-types/special-report-情况专报/spec.md",
         "prompts/core/doc-type-guardrails.md",
-        "src/scripts/generate_docx.py",
+        "src/officecli_export/__main__.py",
         "skills/_common/web-collection.md",
     ],
 }
