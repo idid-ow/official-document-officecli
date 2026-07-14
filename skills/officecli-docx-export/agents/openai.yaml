@@ -1,0 +1,4 @@
+interface:
+  display_name: "OfficeCLI 公文导出"
+  short_description: "将结构化中文公文直接生成并核验为 Word DOCX 文件"
+  default_prompt: "使用 $officecli-docx-export 将这份中文公文内容生成并核验为 DOCX。"

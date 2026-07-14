@@ -14,9 +14,9 @@ SKILLS_DIR = REPO_ROOT / "skills"
 
 # 每个 skill -> 它在 SKILL.md 中承诺存在的关键入口（相对仓库根）。
 SKILL_ENTRYPOINTS = {
-    "docx-export": [
-        "src/scripts/generate_docx.py",
-        "src/scripts/install_fonts.sh",
+    "officecli-docx-export": [
+        "src/officecli_export/__main__.py",
+        "assets/officecli-templates/manifest.toml",
         "prompts/font-profiles",
         "prompts/layout-profiles",
     ],

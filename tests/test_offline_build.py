@@ -41,6 +41,9 @@ class OfflineBuildTests(unittest.TestCase):
         self.assertIn("# System Prompt", bundle["prompt.md"])
         self.assertIn("# User Prompt", bundle["prompt.md"])
         self.assertIn("目标文种：报告（report）", bundle["prompt.md"])
+        self.assertIn('"schema_version": 1', bundle["prompt.md"])
+        self.assertIn('"doc_type"', bundle["prompt.md"])
+        self.assertNotIn("最终 Markdown 成稿", bundle["prompt.md"])
 
     def test_bundle_is_available_for_all_doc_types(self) -> None:
         profile = load_profile("default")

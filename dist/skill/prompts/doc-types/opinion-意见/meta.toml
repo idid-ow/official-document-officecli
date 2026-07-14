@@ -1,0 +1,11 @@
+id = "opinion"
+title = "意见"
+display_name = "意见"
+dir_label = "意见"
+font_profile = "official-standard"
+layout_profile = "official-standard"
+category = "法定公文"
+description = "对重要问题提出见解和处理办法。"
+aliases = ["意见"]
+required_sections = ["标题", "背景与总体要求", "基本原则", "主要意见", "组织实施", "落款"]
+officecli_template = "generic"

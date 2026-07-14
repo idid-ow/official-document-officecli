@@ -38,6 +38,8 @@ if str(REPO_ROOT) not in sys.path:
 from adapters.shared import (  # noqa: E402
     DIST_DIR,
     ROOT_SKILL_PATH,
+    REPO_ROOT,
+    BuildContent,
     Profile,
     DocType,
     build_skill_references,
@@ -47,7 +49,8 @@ from adapters.shared import (  # noqa: E402
     render_agent_yaml,
     render_skill_markdown,
     render_skill_markdown_reference_mode,
-    write_text,
+    read_build_content,
+    write_build_content,
 )
 
 
@@ -56,7 +59,27 @@ DIST_SKILL_PATH = DIST_SKILL_DIR / "SKILL.md"
 DIST_AGENT_PATH = DIST_SKILL_DIR / "agents" / "openai.yaml"
 
 
-def build_targets(profile: Profile, doc_types: list[DocType]) -> dict[pathlib.Path, str]:
+def _runtime_resources() -> list[pathlib.Path]:
+    patterns = (
+        "src/officecli_export/*.py",
+        "prompts/doc-types/*/meta.toml",
+        "prompts/font-profiles/*.toml",
+        "prompts/layout-profiles/*.toml",
+        "prompts/qa-profiles/*.toml",
+        "assets/officecli-templates/*",
+    )
+    resources = [path for pattern in patterns for path in REPO_ROOT.glob(pattern) if path.is_file()]
+    resources.extend(
+        [
+            REPO_ROOT / "assets" / "fonts" / "catalog.toml",
+            REPO_ROOT / "prompts" / "core" / "fallback-template.md",
+            REPO_ROOT / "scripts" / "verify_officecli_visual.ps1",
+        ]
+    )
+    return sorted(set(resources))
+
+
+def build_targets(profile: Profile, doc_types: list[DocType]) -> dict[pathlib.Path, BuildContent]:
     """构建本 profile 下所有由 prompts/ 主源生成的产物（路径 -> 期望内容）。
 
     既用于写盘，也用于 `--check` 和同步测试。覆盖：
@@ -65,13 +88,15 @@ def build_targets(profile: Profile, doc_types: list[DocType]) -> dict[pathlib.Pa
     - assets/templates/ 下所有模板。
     确保它们都不会脱离主源悄悄漂移。
     """
-    targets: dict[pathlib.Path, str] = {
+    targets: dict[pathlib.Path, BuildContent] = {
         ROOT_SKILL_PATH: render_skill_markdown(profile, doc_types),
         DIST_SKILL_PATH: render_skill_markdown_reference_mode(profile, doc_types),
         DIST_AGENT_PATH: render_agent_yaml(profile),
     }
     for rel_path, content in build_skill_references(profile, doc_types).items():
         targets[DIST_SKILL_DIR / rel_path] = content
+    for source in _runtime_resources():
+        targets[DIST_SKILL_DIR / source.relative_to(REPO_ROOT)] = read_build_content(source)
     targets.update(build_template_outputs(doc_types, profile.default_template))
     return targets
 
@@ -92,7 +117,10 @@ def main() -> int:
     if args.check:
         mismatched: list[pathlib.Path] = []
         for path, expected in targets.items():
-            if not path.exists() or path.read_text(encoding="utf-8") != expected:
+            actual = path.read_bytes() if isinstance(expected, bytes) and path.exists() else None
+            if isinstance(expected, str) and path.exists():
+                actual = path.read_text(encoding="utf-8")
+            if actual != expected:
                 mismatched.append(path)
         if mismatched:
             print("[ERROR] 以下文件未与 prompts/ 主源同步：", file=sys.stderr)
@@ -103,7 +131,7 @@ def main() -> int:
         return 0
 
     for path, content in targets.items():
-        write_text(path, content)
+        write_build_content(path, content)
 
     print(f"[OK] 已生成 {len(targets)} 个产物，包含 SKILL.md、agent 接口、dist 副本和 assets/templates/。")
     return 0
