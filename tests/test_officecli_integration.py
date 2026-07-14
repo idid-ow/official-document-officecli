@@ -22,15 +22,20 @@ def officecli_bin() -> Path:
     local = os.environ.get("LOCALAPPDATA")
     fallback = Path(local) / "OfficeCLI" / "officecli.exe" if local else None
     if fallback is None or not fallback.is_file():
+        if os.environ.get("OFFICECLI_REQUIRED") == "1":
+            pytest.fail("CI 集成门槛要求 OfficeCLI，但未找到可执行文件")
         pytest.skip("OfficeCLI 未安装")
     return fallback
 
 
 def run_officecli(officecli_bin: Path, *args: object) -> subprocess.CompletedProcess[bytes]:
+    env = os.environ.copy()
+    env["OFFICECLI_NO_AUTO_RESIDENT"] = "1"
     return subprocess.run(
         [str(officecli_bin), *[str(arg) for arg in args]],
         cwd=REPO_ROOT,
         capture_output=True,
+        env=env,
         check=False,
     )
 
@@ -96,3 +101,9 @@ def test_generic_document_delivery_gate(
     assert expected_title in text
     if expected_special is not None:
         assert expected_special in text
+
+    html_result = run_officecli(officecli_bin, "view", output, "html")
+    assert html_result.returncode == 0, html_result.stderr.decode("utf-8-sig")
+    html = html_result.stdout.decode("utf-8-sig")
+    assert "<!DOCTYPE html>" in html
+    assert expected_title in html

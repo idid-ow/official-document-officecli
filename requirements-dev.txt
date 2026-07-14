@@ -1,6 +1,7 @@
 # 开发与 CI 工具依赖：仅测试与 lint 使用，运行时零第三方依赖（见 requirements.txt）。
 #
 # 使用方式：
-# python3 -m pip install -r requirements-dev.txt
+# python -m pip install -r requirements-dev.txt
+# CI 的 unit 与 officecli-integration job 共用该清单。
 pytest>=8.0
 ruff>=0.4
