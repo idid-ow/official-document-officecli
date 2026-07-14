@@ -9,6 +9,9 @@ import tomllib
 from types import MappingProxyType
 from typing import Mapping, Set
 
+from .adapter import OfficeCliAdapter, OfficeCliAdapterV1_0_135
+from .runner import OfficeCliProcess
+
 
 VERSION_RE = re.compile(r"(?P<major>\d+)\.(?P<minor>\d+)\.(?P<patch>\d+)")
 
@@ -23,6 +26,9 @@ class CompatibilityLock:
 
     def supported_text(self) -> str:
         return "、".join(".".join(map(str, value)) for value in sorted(self.adapters))
+
+
+ADAPTERS = {"v1_0_135": OfficeCliAdapterV1_0_135}
 
 
 def parse_version(value: str) -> tuple[int, int, int]:
@@ -60,3 +66,18 @@ def load_compatibility_lock(path: Path, registered_adapters: Set[str]) -> Compat
             raise CompatibilityError(f"OfficeCLI 兼容锁包含重复版本：{version_text}")
         adapters[version] = adapter
     return CompatibilityLock(MappingProxyType(adapters))
+
+
+def create_officecli_adapter(
+    process: OfficeCliProcess, lock_path: Path
+) -> OfficeCliAdapter:
+    lock = load_compatibility_lock(lock_path, set(ADAPTERS))
+    version = process.version()
+    adapter_name = lock.adapters.get(version)
+    if adapter_name is None:
+        actual = ".".join(map(str, version))
+        raise CompatibilityError(
+            f"OfficeCLI {actual} 未经本项目验证；当前仅支持 {lock.supported_text()}。"
+            "请安装受支持版本，或先为新版本增加适配器和契约测试。"
+        )
+    return ADAPTERS[adapter_name](process, version)

@@ -2,11 +2,10 @@
 
 from pathlib import Path
 from types import SimpleNamespace
-import json
 
 import pytest
 
-from officecli_export.runner import OfficeCliError, OfficeCliRunner, locate_officecli
+from officecli_export.runner import OfficeCliError, OfficeCliProcess, locate_officecli
 
 
 class FakeInvoke:
@@ -46,33 +45,21 @@ def test_locator_reports_official_install_url(tmp_path: Path) -> None:
         locate_officecli(None, {}, lambda _: None, "linux", tmp_path)
 
 
-def test_version_check_rejects_old_version() -> None:
+def test_process_parses_version_without_deciding_compatibility() -> None:
     invoke = FakeInvoke(stdout=b"officecli 1.0.134\n")
-    runner = OfficeCliRunner(Path("officecli"), invoke=invoke)
-    with pytest.raises(OfficeCliError, match="至少需要 1.0.135"):
-        runner.check_version()
+    process = OfficeCliProcess(Path("officecli"), invoke=invoke)
+    assert process.version() == (1, 0, 134)
 
 
-def test_batch_uses_argv_utf8_stdin_and_no_shell() -> None:
-    invoke = FakeInvoke(stdout=b'{"success":true}')
-    runner = OfficeCliRunner(Path("officecli"), invoke=invoke)
-    runner.batch(
-        Path("含空格.docx"),
-        [{"command": "add", "parent": "/body", "type": "paragraph", "props": {"text": "$15\n中文"}}],
-    )
-    call = invoke.calls[-1]
-    assert call["args"] == ["officecli", "batch", "含空格.docx", "--stop-on-error", "--json"]
-    assert call["shell"] is False
-    assert isinstance(call["input"], bytes)
-    assert call["input"].isascii()
-    assert b"\\u4e2d\\u6587" in call["input"]
-    decoded = json.loads(call["input"].decode("utf-8"))
-    assert decoded[0]["props"]["text"] == "$15\n中文"
+def test_process_rejects_unparseable_version() -> None:
+    process = OfficeCliProcess(Path("officecli"), invoke=FakeInvoke(stdout=b"dev build\n"))
+    with pytest.raises(OfficeCliError, match="无法解析"):
+        process.version()
 
 
 def test_process_error_redacts_document_content() -> None:
     invoke = FakeInvoke(stderr="失败：正文秘密内容".encode(), returncode=7)
-    runner = OfficeCliRunner(Path("officecli"), invoke=invoke)
+    runner = OfficeCliProcess(Path("officecli"), invoke=invoke)
     with pytest.raises(OfficeCliError) as caught:
         runner.run(["validate", "secret.docx"])
     message = str(caught.value)
