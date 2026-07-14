@@ -43,4 +43,4 @@ python -m src.officecli_export --check .\成稿.docx --doc-type 通知 --json
 officecli view .\成稿.docx outline
 ```
 
-OfficeCLI 1.0.135+ 是硬依赖。适配器不安装、升级 OfficeCLI，不修改 PATH、字体或 Microsoft Office 设置。
+仅支持 `assets/officecli-compatibility.toml` 兼容锁中登记的 OfficeCLI 精确版本。适配器不安装、升级或降级 OfficeCLI，不修改 PATH、字体或 Microsoft Office 设置。
