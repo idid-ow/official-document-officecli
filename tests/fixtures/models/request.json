@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "doc_type": "request",
+  "title": "关于申请开展测试工作的请示",
+  "title_breaks": [],
+  "header": {"agency": "测试机关", "document_number": "测试〔2026〕2号"},
+  "recipient": "上级机关：",
+  "body": [
+    {"kind": "heading", "level": 1, "text": "一、事项背景"},
+    {"kind": "paragraph", "text": "为验证 OfficeCLI 公文生成能力，拟开展测试工作。"},
+    {"kind": "heading", "level": 1, "text": "二、请示事项"},
+    {"kind": "paragraph", "text": "现申请同意开展测试工作。妥否，请批示。"}
+  ],
+  "attachments": [],
+  "closing": {"agency": "测试机关", "date": "2026年7月14日", "seal": "none"},
+  "record": {},
+  "special": {}
+}

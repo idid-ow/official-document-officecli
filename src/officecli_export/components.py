@@ -110,7 +110,7 @@ def style_operations(
             "snapToGrid": True,
         }
         if outline_level is not None:
-            props["outlineLevel"] = outline_level
+            props["outlineLvl"] = outline_level
         operations.append({"command": "add", "parent": "/styles", "type": "style", "props": props})
     return operations
 

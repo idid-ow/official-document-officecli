@@ -35,6 +35,9 @@ def test_generic_plan_sets_a4_grid_styles_red_rule_and_live_page_fields() -> Non
         },
     }
     assert any(op.get("type") == "style" and op["props"]["id"] == "OfficialBody" for op in plan)
+    heading_style = next(op for op in plan if op.get("type") == "style" and op["props"]["id"] == "OfficialHeading1")
+    assert heading_style["props"]["outlineLvl"] == 0
+    assert "outlineLevel" not in heading_style["props"]
     assert any(op.get("props", {}).get("pbdr.bottom") == "single;6;FF0000;0" for op in plan)
     fields = [
         op

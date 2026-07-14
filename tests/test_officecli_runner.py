@@ -64,6 +64,8 @@ def test_batch_uses_argv_utf8_stdin_and_no_shell() -> None:
     assert call["args"] == ["officecli", "batch", "含空格.docx", "--stop-on-error", "--json"]
     assert call["shell"] is False
     assert isinstance(call["input"], bytes)
+    assert call["input"].isascii()
+    assert b"\\u4e2d\\u6587" in call["input"]
     decoded = json.loads(call["input"].decode("utf-8"))
     assert decoded[0]["props"]["text"] == "$15\n中文"
 

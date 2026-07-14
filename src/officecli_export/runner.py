@@ -113,7 +113,9 @@ class OfficeCliRunner:
         return self.run(["close", str(path), "--json"])
 
     def batch(self, path: Path, commands: Sequence[Mapping[str, object]]) -> Completed:
-        payload = json.dumps(commands, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        # OfficeCLI 1.0.135 的 Windows stdin 路径会误解非 ASCII UTF-8 字节；
+        # JSON Unicode 转义保持相同语义，并形成可跨代码页传输的 UTF-8/ASCII 子集。
+        payload = json.dumps(commands, ensure_ascii=True, separators=(",", ":")).encode("utf-8")
         return self.run(
             ["batch", str(path), "--stop-on-error", "--json"],
             input_bytes=payload,
